@@ -33,6 +33,7 @@ services:
     volumes:
       - ./app:/workspace/app
       - ./scripts:/workspace/scripts
+      - ./tests:/workspace/tests
     depends_on:
       db:
         condition: service_healthy
