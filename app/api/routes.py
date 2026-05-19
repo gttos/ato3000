@@ -65,16 +65,15 @@ async def get_workflow_run(
 
     async with session.begin():
         model = await repository.get(run_id)
+        if not model:
+            raise HTTPException(status_code=404, detail="Workflow run not found")
 
-    if not model:
-        raise HTTPException(status_code=404, detail="Workflow run not found")
-
-    return WorkflowRunResponse(
-        run_id=model.run_id,
-        workflow_type=model.workflow_type,
-        status=model.status,
-        correlation_id=model.correlation_id,
-        created_at=model.created_at,
-        result=model.result,
-        errors=model.errors,
-    )
+        return WorkflowRunResponse(
+            run_id=model.run_id,
+            workflow_type=model.workflow_type,
+            status=model.status,
+            correlation_id=model.correlation_id,
+            created_at=model.created_at,
+            result=model.result,
+            errors=model.errors,
+        )

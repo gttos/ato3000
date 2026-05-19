@@ -1,10 +1,10 @@
-import asyncio
 from collections.abc import AsyncGenerator
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.adapters.db.models import Base
 from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
@@ -16,29 +16,33 @@ from app.main import app
 # Test database URL (uses ato3000_test DB setup in Docker)
 TEST_DATABASE_URL = settings.database_url.replace("/ato3000", "/ato3000_test")
 
-engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
 TestingSessionLocal = async_sessionmaker(
     autocommit=False, autoflush=False, bind=engine, class_=AsyncSession
 )
 
-
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an instance of the default event loop for each test case."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def init_db():
-    """Create tables for test database."""
+    """Create test database if not exists and create tables."""
+    # Connect to default database to create the test database
+    temp_engine = create_async_engine(
+        settings.database_url,
+        isolation_level="AUTOCOMMIT"
+    )
+    async with temp_engine.connect() as conn:
+        try:
+            await conn.execute(text("CREATE DATABASE ato3000_test"))
+        except Exception:
+            # Ignore if database already exists
+            pass
+    await temp_engine.dispose()
+
+    # Now create tables on the test database
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield engine
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
 
 
 @pytest_asyncio.fixture
@@ -56,7 +60,8 @@ async def test_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, N
     """Test client with mocked dependencies."""
 
     async def override_get_db():
-        yield db_session
+        async with TestingSessionLocal() as session:
+            yield session
 
     def override_get_llm():
         return FakeLLMGateway()
