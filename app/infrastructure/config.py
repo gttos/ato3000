@@ -13,4 +13,5 @@ class Settings(BaseSettings):
     worker_max_attempts: int = 3
     environment: str = "development"
 
+
 settings = Settings()
