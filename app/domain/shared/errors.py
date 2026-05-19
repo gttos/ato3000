@@ -16,6 +16,7 @@ class WorkflowErrorCode(StrEnum):
     MISSING_REQUIRED_DATA = "MISSING_REQUIRED_DATA"
     WORKFLOW_TYPE_NOT_FOUND = "WORKFLOW_TYPE_NOT_FOUND"
 
+
 class WorkflowError(BaseModel):
     code: str
     message: str

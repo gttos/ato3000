@@ -173,7 +173,7 @@ START → load_customer → classify_intent → extract_requested_action →
 ```
 
 ### Requisitos
-- Fase 1 completada.
+- Fase 1 completada. [x]
 - Base de datos PostgreSQL activa en Docker con datos de semillas cargados.
 - `FakeLambdaRiskScoringService` debe soportar inyección de banderas `simulate_timeout` y `simulate_error`.
 

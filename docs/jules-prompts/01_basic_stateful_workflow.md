@@ -214,13 +214,13 @@ class WorkflowEventModel(Base):
 
 ## Acceptance Criteria
 
-- [ ] `POST /workflow-runs` with `workflow_type: "basic_stateful"` returns 200 with valid schema
-- [ ] `GET /workflow-runs/{run_id}` returns current run status
-- [ ] Workflow routes to `ask_missing_info` when `customer_id` is not in message
-- [ ] Workflow routes to `generate_response` when message has complete data
-- [ ] `workflow_events` table has all 8+ expected events after a run
-- [ ] All tests pass (unit + integration + e2e)
-- [ ] FakeLLMGateway is used in tests (no real OpenAI calls)
+- [x] `POST /workflow-runs` with `workflow_type: "basic_stateful"` returns 200 with valid schema
+- [x] `GET /workflow-runs/{run_id}` returns current run status
+- [x] Workflow routes to `ask_missing_info` when `customer_id` is not in message
+- [x] Workflow routes to `generate_response` when message has complete data
+- [x] `workflow_events` table has all 8+ expected events after a run
+- [x] All tests pass (unit + integration + e2e)
+- [x] FakeLLMGateway is used in tests (no real OpenAI calls)
 
 ## Tests Expected
 

@@ -2,6 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.routes import router as workflow_runs_router
+from app.infrastructure.config import settings
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -9,4 +12,12 @@ async def lifespan(app: FastAPI):
     yield
     # Shutdown: (Ready for cleanup in future phases)
 
+
 app = FastAPI(title="Ato3000 Workflow API", lifespan=lifespan)
+
+app.include_router(workflow_runs_router)
+
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "environment": settings.environment}

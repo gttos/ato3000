@@ -1,0 +1,110 @@
+import uuid
+
+from app.api.schemas import WorkflowRunResponse
+from app.application.commands import RunWorkflowCommand
+from app.application.workflow_registry import WorkflowRegistry
+from app.infrastructure.repositories import DatabaseAuditLogger, WorkflowRunRepository
+
+
+class WorkflowRunner:
+    def __init__(
+        self,
+        registry: WorkflowRegistry,
+        repository: WorkflowRunRepository,
+        audit_logger: DatabaseAuditLogger,
+    ):
+        self.registry = registry
+        self.repository = repository
+        self.audit_logger = audit_logger
+
+    async def run_sync(self, command: RunWorkflowCommand) -> WorkflowRunResponse:
+        run_id = str(uuid.uuid4())
+        correlation_id = command.correlation_id or run_id
+
+        # 1. Create WorkflowRun record
+        await self.repository.create(
+            run_id=run_id,
+            correlation_id=correlation_id,
+            workflow_type=command.workflow_type,
+            status="running",
+            input_data=command.input_data,
+        )
+
+        # 2. Emit audit: workflow.run.started
+        await self.audit_logger.log_event(
+            run_id=run_id,
+            correlation_id=correlation_id,
+            workflow_type=command.workflow_type,
+            event_type="workflow.run.started",
+        )
+
+        # 3. Get graph from registry
+        graph = self.registry.get_graph(command.workflow_type)
+
+        # 4. Build initial state from command
+        initial_state = {
+            "run_id": run_id,
+            "correlation_id": correlation_id,
+            "workflow_type": command.workflow_type,
+            **command.input_data,
+        }
+
+        # 5. Invoke graph
+        try:
+            # LangGraph config could include thread_id for checkpointer later, but not strictly needed for phase 1 sync
+            config = {"configurable": {"thread_id": run_id}}
+            final_state = await graph.ainvoke(initial_state, config)
+
+            # Check for errors array in state
+            errors = final_state.get("errors", [])
+            status = "failed" if errors else "completed"
+
+            # 6. Update WorkflowRun
+            updated_model = await self.repository.update(
+                run_id=run_id,
+                status=status,
+                result=final_state,
+                errors=errors,
+            )
+
+            # 7. Emit audit
+            await self.audit_logger.log_event(
+                run_id=run_id,
+                correlation_id=correlation_id,
+                workflow_type=command.workflow_type,
+                event_type=f"workflow.run.{status}",
+            )
+
+            return WorkflowRunResponse(
+                run_id=updated_model.run_id,
+                workflow_type=updated_model.workflow_type,
+                status=updated_model.status,
+                correlation_id=updated_model.correlation_id,
+                created_at=updated_model.created_at,
+                result=updated_model.result,
+                errors=updated_model.errors,
+            )
+
+        except Exception as e:
+            # Handle unhandled graph exceptions
+            updated_model = await self.repository.update(
+                run_id=run_id,
+                status="failed",
+                errors=[{"error": str(e)}],
+            )
+            await self.audit_logger.log_event(
+                run_id=run_id,
+                correlation_id=correlation_id,
+                workflow_type=command.workflow_type,
+                event_type="workflow.run.failed",
+                metadata={"error": str(e)},
+            )
+            return WorkflowRunResponse(
+                run_id=updated_model.run_id,
+                workflow_type=updated_model.workflow_type,
+                status=updated_model.status,
+                correlation_id=updated_model.correlation_id,
+                created_at=updated_model.created_at,
+                result=updated_model.result,
+                errors=updated_model.errors,
+            )

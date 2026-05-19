@@ -1,12 +1,77 @@
-import pytest
+from collections.abc import AsyncGenerator
+
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.adapters.db.models import Base
+from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
+from app.api.routes import get_llm_gateway
 from app.infrastructure.config import settings
+from app.infrastructure.db import get_db_session
+from app.main import app
 
-@pytest.fixture(autouse=True)
-def override_settings():
-    # Override settings for tests to point to the ato3000_test database
-    settings.database_url = "postgresql+asyncpg://postgres:postgres@db:5432/ato3000_test"
-    settings.checkpoint_db_url = "postgresql://postgres:postgres@db:5432/ato3000_test"
+# Test database URL (uses ato3000_test DB setup in Docker)
+TEST_DATABASE_URL = settings.database_url.replace("/ato3000", "/ato3000_test")
 
-    # Normally we would yield and handle drop/create table operations
-    # but for phase 0 we just override the URL
-    yield
+engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
+TestingSessionLocal = async_sessionmaker(
+    autocommit=False, autoflush=False, bind=engine, class_=AsyncSession
+)
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def init_db():
+    """Create test database if not exists and create tables."""
+    # Connect to default database to create the test database
+    temp_engine = create_async_engine(
+        settings.database_url,
+        isolation_level="AUTOCOMMIT"
+    )
+    async with temp_engine.connect() as conn:
+        try:
+            await conn.execute(text("CREATE DATABASE ato3000_test"))
+        except Exception:
+            # Ignore if database already exists
+            pass
+    await temp_engine.dispose()
+
+    # Now create tables on the test database
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    yield engine
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session() -> AsyncGenerator[AsyncSession, None]:
+    """Test session with transaction rollback."""
+    async with TestingSessionLocal() as session:
+        yield session
+        # No rollback here needed since we use isolated database per run
+        # but to keep it clean:
+        await session.rollback()
+
+
+@pytest_asyncio.fixture
+async def test_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+    """Test client with mocked dependencies."""
+
+    async def override_get_db():
+        async with TestingSessionLocal() as session:
+            yield session
+
+    def override_get_llm():
+        return FakeLLMGateway()
+
+    app.dependency_overrides[get_db_session] = override_get_db
+    app.dependency_overrides[get_llm_gateway] = override_get_llm
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
+
+    app.dependency_overrides.clear()
