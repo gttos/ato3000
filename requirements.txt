@@ -1,0 +1,16 @@
+fastapi>=0.111
+uvicorn[standard]
+pydantic>=2.0
+pydantic-settings
+sqlalchemy>=2.0
+asyncpg               # Async PostgreSQL support
+psycopg2-binary       # Sync PostgreSQL support (needed for PostgresSaver checkpointer)
+psycopg_pool          # Postgres Connection Pool for checkpointer
+langgraph>=0.2
+langchain-core
+langchain-openai
+structlog
+pytest
+pytest-asyncio
+httpx
+ruff

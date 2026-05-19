@@ -194,7 +194,7 @@ docker-compose exec api pytest tests/ --cov=app --cov-report=html
 
 | Fase | Estado | Enfoque Principal |
 |---|---|---|
-| 0 — Esqueleto | ⬜ | Estructura base del monorepo, configuración de Pydantic y Docker Compose |
+| 0 — Esqueleto | ✅ | Estructura base del monorepo, configuración de Pydantic y Docker Compose |
 | 1 — Workflow Básico | ⬜ | Fundamentos de StateGraph de LangGraph, runner síncrono y API HTTP |
 | 2 — Herramientas + DB + Lambda | ⬜ | Puertos, adaptadores (PostgreSQL), políticas de negocio y registro de auditoría |
 | 3 — Cola + Worker | ⬜ | Desacoplamiento de procesos asíncronos y bucle de worker |

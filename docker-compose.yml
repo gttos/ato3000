@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:16-alpine
@@ -22,7 +20,7 @@ services:
     build: .
     container_name: ato3000_api
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/ato3000
       - CHECKPOINT_DB_URL=postgresql://postgres:postgres@db:5432/ato3000
@@ -35,6 +33,7 @@ services:
     volumes:
       - ./app:/workspace/app
       - ./scripts:/workspace/scripts
+      - ./tests:/workspace/tests
     depends_on:
       db:
         condition: service_healthy
@@ -44,7 +43,7 @@ services:
     container_name: ato3000_worker
     command: python -m app.workers.workflow_worker
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/ato3000
       - CHECKPOINT_DB_URL=postgresql://postgres:postgres@db:5432/ato3000
