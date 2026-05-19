@@ -8,6 +8,12 @@ Harden observability across all workflows, complete the test suite, and document
 
 Phases 0–5 are complete. All three workflows run, queue and worker are operational, HITL works with checkpointing. Audit events are written manually in each node. This phase makes observability systematic and completes the test suite.
 
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 6**:
+- **Mandatory Files to Read**: `docs/testing-strategy.md`, `docs/jules-prompts/06_observability_tests.md`.
+- **Secondary Reference Files**: `docs/design.md`, `docs/architecture.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
+
 ## What This Phase Adds
 
 1. **`@audit_node` decorator**: automatically wraps any node function to emit `NODE_STARTED` + `NODE_COMPLETED/FAILED` events.

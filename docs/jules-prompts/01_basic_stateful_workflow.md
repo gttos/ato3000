@@ -17,7 +17,11 @@ This phase introduces:
 - FastAPI endpoints: `POST /workflow-runs`, `GET /workflow-runs/{run_id}`
 - Audit events: run_started, node_started/completed, run_completed/failed
 
-Read `docs/architecture.md`, `docs/design.md`, `docs/json-contracts.md` before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 1**:
+- **Mandatory Files to Read**: `docs/architecture.md`, `docs/jules-prompts/01_basic_stateful_workflow.md`.
+- **Secondary Reference Files**: `docs/requirements.md`, `docs/design.md`, `docs/json-contracts.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 

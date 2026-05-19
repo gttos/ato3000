@@ -17,7 +17,11 @@ This phase introduces:
 - Workflow 02 with HITL routing (pause when `risk_score > 80`)
 - Error handling for Lambda timeout/error in nodes
 
-Read `docs/architecture.md`, `docs/design.md`, `docs/alternatives.md` before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 2**:
+- **Mandatory Files to Read**: `docs/design.md`, `docs/jules-prompts/02_tools_db_fake_lambda.md`.
+- **Secondary Reference Files**: `docs/architecture.md`, `docs/json-contracts.md`, `docs/alternatives.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 

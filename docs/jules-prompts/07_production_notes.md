@@ -18,6 +18,12 @@ All 6 implementation phases are complete. The lab now has:
 - Structured audit trail
 - 80%+ test coverage
 
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 7**:
+- **Mandatory Files to Read**: `docs/jules-prompts/07_production_notes.md`, `docs/alternatives.md`.
+- **Secondary Reference Files**: `docs/requirements.md`, `docs/architecture.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
+
 This phase ensures the lab is a complete learning artifact.
 
 ## Files to Create

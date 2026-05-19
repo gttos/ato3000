@@ -16,7 +16,11 @@ This phase introduces:
 - API update: `POST /workflow-runs` now uses enqueue path (returns 202)
 - Worker startup integrated into FastAPI lifespan or as standalone script
 
-Read `docs/alternatives.md` (Decision 2: Queue Implementation) and `docs/architecture.md` before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 3**:
+- **Mandatory Files to Read**: `docs/design.md`, `docs/jules-prompts/03_async_queue_worker.md`.
+- **Secondary Reference Files**: `docs/architecture.md`, `docs/alternatives.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 

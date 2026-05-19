@@ -15,7 +15,11 @@ This phase introduces:
 - `POST /workflow-runs/{run_id}/resume` endpoint
 - `GET /workflow-runs/{run_id}/events` endpoint
 
-Read `docs/architecture.md` Section 7 (Checkpointing and Resume) and `docs/design.md` Section 7 (Human Handoff Model) before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 4**:
+- **Mandatory Files to Read**: `docs/design.md`, `docs/jules-prompts/04_checkpointing_hitl.md`.
+- **Secondary Reference Files**: `docs/architecture.md`, `docs/json-contracts.md`, `docs/alternatives.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 

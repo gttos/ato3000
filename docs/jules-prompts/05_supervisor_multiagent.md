@@ -14,7 +14,11 @@ This phase introduces:
 - Per-agent audit events
 - HITL integration for ambiguous or high-risk cases
 
-Read `docs/design.md` and `docs/alternatives.md` (Decision 9: Multi-Agent vs Deterministic) before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 5**:
+- **Mandatory Files to Read**: `docs/architecture.md`, `docs/jules-prompts/05_supervisor_multiagent.md`.
+- **Secondary Reference Files**: `docs/design.md`, `docs/requirements.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 

@@ -10,7 +10,11 @@ Ato3000 is a Python/FastAPI/LangGraph learning lab. The architecture is:
 - **Modular + Light Hexagonal** (Ports & Adapters)
 - **Layers**: api → application → workflows → domain | ports → adapters | tools | infrastructure | workers | observability
 
-Read `docs/architecture.md` and `docs/design.md` before starting.
+Read `docs/agent-routing.md` first and follow the context loading instructions for **Phase 0**:
+- **Mandatory Files to Read**: `docs/requirements.md`, `docs/architecture.md`.
+- **Secondary Reference Files**: `docs/design.md`, `docs/alternatives.md`.
+
+Read these files before starting to prevent context bloat and ensure 100% alignment with the design system.
 
 ## Constraints
 
