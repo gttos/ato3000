@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 WORKDIR /workspace
 
-# Install system dependencies (including pg_config and postgresql client libs for psycopg2/asyncpg)
+# Install system dependencies (including pg_config and postgresql client libs for psycopg2)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
