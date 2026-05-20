@@ -384,7 +384,7 @@ Aprender patrones reales de observabilidad, trazabilidad distribuida e instrumen
 |---|---|---|
 | 0 | Esqueleto del monorepo y docs | Estructura modular del proyecto y Docker Compose |
 | 1 | Workflow básico en LangGraph | StateGraph, estados tipados y enrutamiento condicional |
-| 2 | Herramientas + DB + Lambda falsa | Puertos, adaptadores, políticas y eventos |
+| 2 | Herramientas + DB + Lambda falsa | ✅ Puertos, adaptadores, políticas y eventos |
 | 3 | Cola de tareas + Worker | Desacoplamiento asíncrono y persistencia transaccional |
 | 4 | Checkpointing + HITL | Interrupción, checkpoints PostgresSaver y reanudación |
 | 5 | Supervisor + Subagentes | Orquestación multi-agente híbrida |

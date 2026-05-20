@@ -45,3 +45,15 @@ class WorkflowEventModel(Base):
     )
     duration_ms = Column(Integer, nullable=True)
     metadata_ = Column("metadata", JSON, nullable=False, default=dict)
+
+
+class CustomerModel(Base):
+    __tablename__ = "customers"
+
+    customer_id = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    monthly_income = Column(Integer, nullable=False)
+    current_debt = Column(Integer, nullable=False)
+    credit_history_months = Column(Integer, nullable=False)
+    missed_payments_last_12m = Column(Integer, nullable=False)
+    status = Column(String, nullable=False)
