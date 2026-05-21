@@ -1,19 +1,42 @@
 import importlib
 
 from langgraph.graph.state import CompiledStateGraph
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.observability.audit import AuditLogger
 from app.ports.llm import LLMGateway
 
 
 class WorkflowRegistry:
-    def __init__(self, llm_gateway: LLMGateway, audit_logger: AuditLogger):
+    def __init__(
+        self,
+        llm_gateway: LLMGateway,
+        audit_logger: AuditLogger,
+        session: AsyncSession | None = None,
+    ):
         self.llm_gateway = llm_gateway
         self.audit_logger = audit_logger
+        self.session = session
 
     def get_graph(self, workflow_type: str) -> CompiledStateGraph:
         if workflow_type == "basic_stateful":
             module = importlib.import_module("app.workflows.01_basic_stateful.graph")
             return module.create_graph(self.llm_gateway, self.audit_logger)
+
+        if workflow_type == "tools_and_lambdas":
+            if not self.session:
+                raise ValueError("AsyncSession is required for tools_and_lambdas workflow")
+            from app.adapters.db.customer_repo import PostgreSQLCustomerRepository
+            from app.adapters.aws.fake_lambda import FakeLambdaRiskScoringService
+
+            customer_repo = PostgreSQLCustomerRepository(self.session)
+            risk_service = FakeLambdaRiskScoringService()
+
+            module = importlib.import_module("app.workflows.02_tools_and_lambdas.graph")
+            return module.build_tools_and_lambdas_graph(
+                customer_repo=customer_repo,
+                risk_service=risk_service,
+                audit=self.audit_logger,
+            )
 
         raise ValueError(f"Unknown workflow type: {workflow_type}")
