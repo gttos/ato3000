@@ -95,6 +95,30 @@ class WorkflowRunner:
             config = {"configurable": {"thread_id": run_id}}
             final_state = await graph.ainvoke(initial_state, config)
 
+            state_snapshot = await graph.aget_state(config)
+            if state_snapshot.next:  # graph has pending nodes = it was interrupted
+                updated_model = await self.repository.update(
+                    run_id=run_id, status="waiting_for_human_review"
+                )
+                await self.audit_logger.log_event(
+                    run_id=run_id,
+                    correlation_id=correlation_id,
+                    workflow_type=command.workflow_type,
+                    event_type="workflow.human_review_required",
+                    metadata={"pending_nodes": list(state_snapshot.next)},
+                )
+
+                return WorkflowRunResponse(
+                    run_id=updated_model.run_id,
+                    workflow_type=updated_model.workflow_type,
+                    status=updated_model.status,
+                    correlation_id=updated_model.correlation_id,
+                    created_at=updated_model.created_at,
+                    result=final_state,
+                    errors=final_state.get("errors", []),
+                )
+
+            # Normal completion
             # Check for errors array in state
             errors = final_state.get("errors", [])
             status = final_state.get("status") or ("failed" if errors else "completed")
@@ -136,6 +160,91 @@ class WorkflowRunner:
                 run_id=run_id,
                 correlation_id=correlation_id,
                 workflow_type=command.workflow_type,
+                event_type="workflow.run.failed",
+                metadata={"error": str(e)},
+            )
+            return WorkflowRunResponse(
+                run_id=updated_model.run_id,
+                workflow_type=updated_model.workflow_type,
+                status=updated_model.status,
+                correlation_id=updated_model.correlation_id,
+                created_at=updated_model.created_at,
+                result=updated_model.result,
+                errors=updated_model.errors,
+            )
+
+    async def resume(self, run_id: str, payload: dict) -> WorkflowRunResponse:
+        # Fetch the run
+        model = await self.repository.get(run_id)
+        if not model:
+            raise ValueError(f"Run {run_id} not found")
+
+        if model.status != "waiting_for_human_review":
+            raise ValueError(f"Run {run_id} is not waiting for human review")
+
+        config = {"configurable": {"thread_id": run_id}}
+        graph = self.registry.get_graph(model.workflow_type)
+
+        # Inject human decision into the checkpoint state
+        await graph.aupdate_state(
+            config,
+            {
+                "human_decision": payload,
+                "routing_signal": "human_approved"
+                if payload.get("approved")
+                else "human_rejected",
+            },
+        )
+
+        await self.repository.update(run_id=run_id, status="running")
+        await self.audit_logger.log_event(
+            run_id=run_id,
+            correlation_id=model.correlation_id,
+            workflow_type=model.workflow_type,
+            event_type="workflow.run.started",
+            metadata={"resumed": True},
+        )
+
+        try:
+            # Re-invoke from checkpoint
+            final_state = await graph.ainvoke(None, config)
+
+            errors = final_state.get("errors", [])
+            status = final_state.get("status") or ("failed" if errors else "completed")
+
+            updated_model = await self.repository.update(
+                run_id=run_id,
+                status=status,
+                result=final_state,
+                errors=errors,
+            )
+
+            await self.audit_logger.log_event(
+                run_id=run_id,
+                correlation_id=model.correlation_id,
+                workflow_type=model.workflow_type,
+                event_type=f"workflow.run.{status}",
+            )
+
+            return WorkflowRunResponse(
+                run_id=updated_model.run_id,
+                workflow_type=updated_model.workflow_type,
+                status=updated_model.status,
+                correlation_id=updated_model.correlation_id,
+                created_at=updated_model.created_at,
+                result=updated_model.result,
+                errors=updated_model.errors,
+            )
+        except Exception as e:
+            updated_model = await self.repository.update(
+                run_id=run_id,
+                status="failed",
+                errors=[{"error": str(e)}],
+            )
+            await self.audit_logger.log_event(
+                run_id=run_id,
+                correlation_id=model.correlation_id,
+                workflow_type=model.workflow_type,
                 event_type="workflow.run.failed",
                 metadata={"error": str(e)},
             )
