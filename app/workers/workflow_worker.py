@@ -20,9 +20,14 @@ logger = logging.getLogger("worker")
 
 class WorkflowWorker:
     def __init__(
-        self, poll_interval: float = float(settings.worker_poll_interval_seconds)
+        self,
+        poll_interval: float = float(settings.worker_poll_interval_seconds),
+        session_maker = None,
+        llm_gateway = None,
     ):
         self.poll_interval = poll_interval
+        self.session_maker = session_maker or async_session_maker
+        self.llm_gateway = llm_gateway
         self._running = False
 
     async def start(self) -> None:
@@ -32,7 +37,7 @@ class WorkflowWorker:
         while self._running:
             try:
                 # We need a new session for each poll iteration
-                async with async_session_maker() as session:
+                async with self.session_maker() as session:
                     queue = WorkflowJobQueue(session)
                     job = await queue.dequeue()
                     if job:
@@ -57,7 +62,7 @@ class WorkflowWorker:
             # Resolve dependencies to execute runner.run_sync
             repository = WorkflowRunRepository(session)
             audit_logger = DatabaseAuditLogger(session)
-            llm_gateway = LangChainLLMGateway()
+            llm_gateway = self.llm_gateway or LangChainLLMGateway()
             registry = WorkflowRegistry(
                 llm_gateway=llm_gateway, audit_logger=audit_logger, session=session
             )

@@ -4,7 +4,6 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.adapters.db.models import WorkflowEventModel
 from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
 from app.api.routes import get_llm_gateway
@@ -52,9 +51,10 @@ def setup_fake_gateway_missing_info() -> FakeLLMGateway:
 
 @pytest.mark.asyncio
 async def test_happy_path_with_complete_message(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_complete
+    fake_gateway = setup_fake_gateway_complete()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -69,7 +69,7 @@ async def test_happy_path_with_complete_message(
 
     from app.workers.workflow_worker import WorkflowWorker
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
     worker.stop()
@@ -82,8 +82,9 @@ async def test_happy_path_with_complete_message(
 
 
 @pytest.mark.asyncio
-async def test_missing_info_path(test_client: AsyncClient):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_missing_info
+async def test_missing_info_path(test_client: AsyncClient, testing_session_local):
+    fake_gateway = setup_fake_gateway_missing_info()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -98,7 +99,7 @@ async def test_missing_info_path(test_client: AsyncClient):
 
     from app.workers.workflow_worker import WorkflowWorker
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
     worker.stop()
@@ -112,9 +113,10 @@ async def test_missing_info_path(test_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_audit_events_are_recorded(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_complete
+    fake_gateway = setup_fake_gateway_complete()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -127,7 +129,7 @@ async def test_audit_events_are_recorded(
 
     from app.workers.workflow_worker import WorkflowWorker
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
     worker.stop()

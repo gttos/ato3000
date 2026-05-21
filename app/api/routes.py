@@ -56,16 +56,15 @@ async def create_workflow_run(
 
         async with session.begin():
             run = await runner.enqueue(command)
-
-        return WorkflowRunQueuedResponse(
-            run_id=run.run_id,
-            status="queued",
-            correlation_id=run.correlation_id,
-            links={
-                "self": f"/workflow-runs/{run.run_id}",
-                "events": f"/workflow-runs/{run.run_id}/events",
-            },
-        )
+            return WorkflowRunQueuedResponse(
+                run_id=run.run_id,
+                status="queued",
+                correlation_id=run.correlation_id,
+                links={
+                    "self": f"/workflow-runs/{run.run_id}",
+                    "events": f"/workflow-runs/{run.run_id}/events",
+                },
+            )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:

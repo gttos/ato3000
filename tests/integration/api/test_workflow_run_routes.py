@@ -11,7 +11,8 @@ async def test_post_workflow_run_returns_202(test_client: AsyncClient):
 
     # Needs FakeLLMGateway configuration in dependency override (done in test_client setup)
     response = await test_client.post("/workflow-runs", json=payload)
-
+    print("DEBUG RESPONSE STATUS:", response.status_code)
+    print("DEBUG RESPONSE BODY:", response.text)
     assert response.status_code == 202
     data = response.json()
     assert "run_id" in data

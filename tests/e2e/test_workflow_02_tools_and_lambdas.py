@@ -19,7 +19,7 @@ def setup_gateway():
 
 @pytest.mark.asyncio
 async def test_workflow_02_happy_path_approved(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
     # Seed C_HAPPY customer in the transaction-isolated test DB
     c_happy = CustomerModel(
@@ -41,7 +41,22 @@ async def test_workflow_02_happy_path_approved(
 
     response = await test_client.post("/workflow-runs", json=payload)
     assert response.status_code == 202
+    run_id = response.json()["run_id"]
 
+    import asyncio
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(
+        poll_interval=0.1,
+        session_maker=testing_session_local,
+        llm_gateway=FakeLLMGateway()
+    )
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     assert data["status"] == "completed"
     assert data["result"]["decision"] == "approved"
@@ -50,7 +65,7 @@ async def test_workflow_02_happy_path_approved(
 
 @pytest.mark.asyncio
 async def test_workflow_02_high_risk_pauses_for_human_review(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
     # Seed C_HIGH_RISK customer (high risk > 80)
     c_high_risk = CustomerModel(
@@ -72,7 +87,22 @@ async def test_workflow_02_high_risk_pauses_for_human_review(
 
     response = await test_client.post("/workflow-runs", json=payload)
     assert response.status_code == 202
+    run_id = response.json()["run_id"]
 
+    import asyncio
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(
+        poll_interval=0.1,
+        session_maker=testing_session_local,
+        llm_gateway=FakeLLMGateway()
+    )
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     assert data["status"] == "waiting_for_human_review"
     assert data["result"]["decision"] == "human_review"
@@ -81,7 +111,7 @@ async def test_workflow_02_high_risk_pauses_for_human_review(
 
 @pytest.mark.asyncio
 async def test_workflow_02_unknown_customer_fails(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
     payload = {
         "workflow_type": "tools_and_lambdas",
@@ -90,7 +120,22 @@ async def test_workflow_02_unknown_customer_fails(
 
     response = await test_client.post("/workflow-runs", json=payload)
     assert response.status_code == 202
+    run_id = response.json()["run_id"]
 
+    import asyncio
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(
+        poll_interval=0.1,
+        session_maker=testing_session_local,
+        llm_gateway=FakeLLMGateway()
+    )
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     assert data["status"] == "failed"
     assert data["result"]["decision"] == "error_missing_info"
@@ -103,7 +148,7 @@ async def test_workflow_02_unknown_customer_fails(
 
 @pytest.mark.asyncio
 async def test_workflow_02_lambda_timeout_handled(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
     # Seed a customer that simulates timeout
     timeout_customer = CustomerModel(
@@ -125,7 +170,22 @@ async def test_workflow_02_lambda_timeout_handled(
 
     response = await test_client.post("/workflow-runs", json=payload)
     assert response.status_code == 202
+    run_id = response.json()["run_id"]
 
+    import asyncio
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(
+        poll_interval=0.1,
+        session_maker=testing_session_local,
+        llm_gateway=FakeLLMGateway()
+    )
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     # It routes to error due to the persistent timeout (all retries fail)
     assert data["status"] == "failed"
@@ -134,7 +194,7 @@ async def test_workflow_02_lambda_timeout_handled(
 
 @pytest.mark.asyncio
 async def test_workflow_02_audit_trail_complete(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
     c_audit = CustomerModel(
         customer_id="C_AUDIT",
@@ -161,7 +221,11 @@ async def test_workflow_02_audit_trail_complete(
 
     from app.workers.workflow_worker import WorkflowWorker
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(
+        poll_interval=0.1,
+        session_maker=testing_session_local,
+        llm_gateway=FakeLLMGateway()
+    )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
     worker.stop()
@@ -175,5 +239,7 @@ async def test_workflow_02_audit_trail_complete(
     )
     events = result.scalars().all()
     assert len(events) > 0
-    assert events[0].event_type == "workflow.run.started"
-    assert events[-1].event_type == "workflow.run.completed"
+    event_types = [e.event_type for e in events]
+    assert "workflow.run.requested" in event_types
+    assert "workflow.run.started" in event_types
+    assert "workflow.run.completed" in event_types

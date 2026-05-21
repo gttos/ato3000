@@ -4,7 +4,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db.models import WorkflowJobModel
@@ -28,18 +28,22 @@ class MockRunner:
 
 
 @pytest.mark.asyncio
-async def test_worker_processes_pending_job(db_session: AsyncSession):
+async def test_worker_processes_pending_job(db_session: AsyncSession, testing_session_local):
     queue = WorkflowJobQueue(db_session)
     run_id = str(uuid.uuid4())
     cmd = RunWorkflowCommand(
         workflow_type="basic_stateful", input_data={"test": "data"}
     )
 
+    # Clear table to avoid pollution
+    await db_session.execute(delete(WorkflowJobModel))
+    await db_session.commit()
+
     # 1. Enqueue job
     job_id = await queue.enqueue(run_id, cmd)
     await db_session.commit()  # Important since worker creates a new session internally but here we are patching it
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local)
 
     # Mock the internal logic to avoid complex DB setup in registry
     mock_runner = MockRunner()
@@ -49,6 +53,7 @@ async def test_worker_processes_pending_job(db_session: AsyncSession):
             RunWorkflowCommand(**json.loads(job.payload)), job.run_id
         )
         await queue_arg.mark_done(job.job_id)
+        await session.commit()
 
     # Need a separate function to run worker loop slightly to consume job
     async def run_worker():
@@ -72,15 +77,19 @@ async def test_worker_processes_pending_job(db_session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_worker_handles_job_failure_gracefully(db_session: AsyncSession):
+async def test_worker_handles_job_failure_gracefully(db_session: AsyncSession, testing_session_local):
     queue = WorkflowJobQueue(db_session)
     run_id = str(uuid.uuid4())
     cmd = RunWorkflowCommand(workflow_type="basic_stateful", input_data={})
 
+    # Clear table to avoid pollution
+    await db_session.execute(delete(WorkflowJobModel))
+    await db_session.commit()
+
     job_id = await queue.enqueue(run_id, cmd)
     await db_session.commit()
 
-    worker = WorkflowWorker(poll_interval=0.1)
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local)
     mock_runner = MockRunner(should_fail=True)
 
     async def mock_process_job(job, session, queue_arg):
@@ -90,6 +99,7 @@ async def test_worker_handles_job_failure_gracefully(db_session: AsyncSession):
             )
         except Exception as e:
             await queue_arg.mark_failed(job.job_id, error=str(e))
+            await session.commit()
 
     async def run_worker():
         task = asyncio.create_task(worker.start())
