@@ -1,9 +1,9 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+
 from app.adapters.db.customer_repo import PostgreSQLCustomerRepository
 from app.adapters.db.models import CustomerModel
-from app.domain.credit_review.entities import Customer
+
 
 @pytest.mark.asyncio
 async def test_get_existing_customer(db_session: AsyncSession):
@@ -15,7 +15,7 @@ async def test_get_existing_customer(db_session: AsyncSession):
         current_debt=1000,
         credit_history_months=12,
         missed_payments_last_12m=0,
-        status="active"
+        status="active",
     )
     db_session.add(customer_model)
     await db_session.flush()
@@ -32,16 +32,18 @@ async def test_get_existing_customer(db_session: AsyncSession):
     assert customer.missed_payments_last_12m == 0
     assert customer.status == "active"
 
+
 @pytest.mark.asyncio
 async def test_get_nonexistent_customer_returns_none(db_session: AsyncSession):
     repo = PostgreSQLCustomerRepository(db_session)
     customer = await repo.get_by_id("NONEXISTENT")
     assert customer is None
 
+
 @pytest.mark.asyncio
 async def test_seed_data_loaded_correctly(db_session: AsyncSession):
     repo = PostgreSQLCustomerRepository(db_session)
-    
+
     c001_model = CustomerModel(
         customer_id="C001_SEED_TEST",
         name="Alice Johnson (Low Risk)",
@@ -49,7 +51,7 @@ async def test_seed_data_loaded_correctly(db_session: AsyncSession):
         current_debt=2000,
         credit_history_months=48,
         missed_payments_last_12m=0,
-        status="active"
+        status="active",
     )
     db_session.add(c001_model)
     await db_session.flush()

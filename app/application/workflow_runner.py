@@ -1,8 +1,10 @@
 import uuid
+from typing import Any
 
 from app.api.schemas import WorkflowRunResponse
 from app.application.commands import RunWorkflowCommand
 from app.application.workflow_registry import WorkflowRegistry
+from app.infrastructure.queue import WorkflowJobQueue
 from app.infrastructure.repositories import DatabaseAuditLogger, WorkflowRunRepository
 
 
@@ -12,23 +14,60 @@ class WorkflowRunner:
         registry: WorkflowRegistry,
         repository: WorkflowRunRepository,
         audit_logger: DatabaseAuditLogger,
+        queue: WorkflowJobQueue | None = None,
     ):
         self.registry = registry
         self.repository = repository
         self.audit_logger = audit_logger
+        self.queue = queue
 
-    async def run_sync(self, command: RunWorkflowCommand) -> WorkflowRunResponse:
+    async def enqueue(self, command: RunWorkflowCommand) -> Any:
+        if not self.queue:
+            raise ValueError("WorkflowJobQueue is not configured")
+
         run_id = str(uuid.uuid4())
         correlation_id = command.correlation_id or run_id
 
-        # 1. Create WorkflowRun record
-        await self.repository.create(
+        # 1. Create WorkflowRun record with status="queued"
+        run = await self.repository.create(
             run_id=run_id,
             correlation_id=correlation_id,
             workflow_type=command.workflow_type,
-            status="running",
+            status="queued",
             input_data=command.input_data,
         )
+
+        # 2. Emit audit: workflow.run.requested
+        await self.audit_logger.log_event(
+            run_id=run.run_id,
+            correlation_id=run.correlation_id,
+            workflow_type=run.workflow_type,
+            event_type="workflow.run.requested",
+        )
+
+        # 3. Enqueue the job
+        await self.queue.enqueue(run.run_id, command)
+
+        return run
+
+    async def run_sync(
+        self, command: RunWorkflowCommand, run_id: str | None = None
+    ) -> WorkflowRunResponse:
+        run_id = run_id or str(uuid.uuid4())
+        correlation_id = command.correlation_id or run_id
+
+        # If run doesn't exist (sync path), create it. If it exists (async path), update it.
+        model = await self.repository.get(run_id)
+        if not model:
+            await self.repository.create(
+                run_id=run_id,
+                correlation_id=correlation_id,
+                workflow_type=command.workflow_type,
+                status="running",
+                input_data=command.input_data,
+            )
+        else:
+            await self.repository.update(run_id=run_id, status="running")
 
         # 2. Emit audit: workflow.run.started
         await self.audit_logger.log_event(

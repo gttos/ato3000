@@ -1,5 +1,6 @@
 from app.domain.credit_review.entities import Customer, PolicyResult, RiskResult
 
+
 class CreditPolicy:
     DEBT_RATIO_LIMIT = 0.80
     MIN_CREDIT_HISTORY_MONTHS = 6
@@ -20,8 +21,9 @@ class CreditPolicy:
         return PolicyResult(
             approved=approved,
             reason="POLICY_PASSED" if approved else "POLICY_FAILED",
-            blocking_rules=blocking_rules
+            blocking_rules=blocking_rules,
         )
+
 
 class CompliancePolicy:
     @classmethod
@@ -35,5 +37,5 @@ class CompliancePolicy:
         return PolicyResult(
             approved=approved,
             reason="COMPLIANCE_PASSED" if approved else "COMPLIANCE_FAILED",
-            blocking_rules=blocking_rules
+            blocking_rules=blocking_rules,
         )

@@ -18,3 +18,10 @@ class WorkflowRunResponse(BaseModel):
     created_at: datetime
     result: dict[str, Any] | None = None
     errors: list[dict[str, Any]] = []
+
+
+class WorkflowRunQueuedResponse(BaseModel):
+    run_id: str
+    status: str
+    correlation_id: str
+    links: dict[str, str]

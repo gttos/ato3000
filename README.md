@@ -214,3 +214,14 @@ docker-compose exec api pytest tests/ --cov=app --cov-report=html
 - **Estilo de Arquitectura**: Arquitectura Modular y Hexagonal ligera — basada en puertos y adaptadores, sin sobrediseñar agregados ni event sourcing.
 
 Consulta [`docs/alternatives.md`](docs/alternatives.md) para examinar el registro de decisiones técnicas completo.
+
+### Running the Worker (Phase 3+)
+
+To process queued workflow runs asynchronously, start the standalone worker:
+```bash
+python -m app.workers.workflow_worker
+```
+Or via docker-compose:
+```bash
+docker compose up -d worker
+```

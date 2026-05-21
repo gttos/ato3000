@@ -3,7 +3,7 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_post_workflow_run_returns_201(test_client: AsyncClient):
+async def test_post_workflow_run_returns_202(test_client: AsyncClient):
     payload = {
         "workflow_type": "basic_stateful",
         "input": {"message": "I want to review my credit. Customer ID: 12345"},
@@ -12,11 +12,11 @@ async def test_post_workflow_run_returns_201(test_client: AsyncClient):
     # Needs FakeLLMGateway configuration in dependency override (done in test_client setup)
     response = await test_client.post("/workflow-runs", json=payload)
 
-    assert response.status_code == 201
+    assert response.status_code == 202
     data = response.json()
     assert "run_id" in data
-    assert data["workflow_type"] == "basic_stateful"
-    assert data["status"] in ["completed", "failed"]
+    assert data["status"] == "queued"
+    assert "links" in data
 
 
 @pytest.mark.asyncio
@@ -27,7 +27,7 @@ async def test_get_workflow_run_returns_run(test_client: AsyncClient):
         "input": {"message": "I want to review my credit. Customer ID: 12345"},
     }
     create_response = await test_client.post("/workflow-runs", json=payload)
-    assert create_response.status_code == 201
+    assert create_response.status_code == 202
     run_id = create_response.json()["run_id"]
 
     # Then get it
@@ -35,6 +35,7 @@ async def test_get_workflow_run_returns_run(test_client: AsyncClient):
     assert get_response.status_code == 200
     data = get_response.json()
     assert data["run_id"] == run_id
+    assert data["status"] == "queued"
 
 
 @pytest.mark.asyncio

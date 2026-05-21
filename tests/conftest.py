@@ -21,13 +21,13 @@ TestingSessionLocal = async_sessionmaker(
     autocommit=False, autoflush=False, bind=engine, class_=AsyncSession
 )
 
+
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def init_db():
     """Create test database if not exists and create tables."""
     # Connect to default database to create the test database
     temp_engine = create_async_engine(
-        settings.database_url,
-        isolation_level="AUTOCOMMIT"
+        settings.database_url, isolation_level="AUTOCOMMIT"
     )
     async with temp_engine.connect() as conn:
         try:
