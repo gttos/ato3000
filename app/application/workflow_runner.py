@@ -46,6 +46,7 @@ class WorkflowRunner:
             "run_id": run_id,
             "correlation_id": correlation_id,
             "workflow_type": command.workflow_type,
+            "input": command.input_data,
             **command.input_data,
         }
 
@@ -57,7 +58,7 @@ class WorkflowRunner:
 
             # Check for errors array in state
             errors = final_state.get("errors", [])
-            status = "failed" if errors else "completed"
+            status = final_state.get("status") or ("failed" if errors else "completed")
 
             # 6. Update WorkflowRun
             updated_model = await self.repository.update(

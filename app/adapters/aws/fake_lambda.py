@@ -13,11 +13,11 @@ class FakeLambdaRiskScoringService(RiskScoringService):
     def calculate(self, customer: Customer, context: dict | None = None) -> RiskResult:
         ctx = context or {}
 
-        if ctx.get("simulate_timeout"):
+        if ctx.get("simulate_timeout") or customer.name == "TIMEOUT_SIM":
             raise RiskServiceTimeoutError(timeout_ms=3000)
-        if ctx.get("simulate_error"):
+        if ctx.get("simulate_error") or customer.name == "ERROR_SIM":
             raise RiskServiceError("Lambda internal error: service unavailable")
-        if ctx.get("simulate_invalid_response"):
+        if ctx.get("simulate_invalid_response") or customer.name == "INVALID_SIM":
             raise RiskInvalidResponseError("Lambda returned unparseable JSON")
 
         score = self._compute_score(customer)

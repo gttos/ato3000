@@ -31,7 +31,9 @@ async def create_workflow_run(
         # Resolve dependencies
         repository = WorkflowRunRepository(session)
         audit_logger = DatabaseAuditLogger(session)
-        registry = WorkflowRegistry(llm_gateway=llm_gateway, audit_logger=audit_logger)
+        registry = WorkflowRegistry(
+            llm_gateway=llm_gateway, audit_logger=audit_logger, session=session
+        )
         runner = WorkflowRunner(
             registry=registry, repository=repository, audit_logger=audit_logger
         )

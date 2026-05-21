@@ -14,7 +14,7 @@ from .state import ToolsWorkflowState
 
 def make_load_customer_node(customer_repo: CustomerRepository, audit: AuditLogger):
     async def load_customer(state: ToolsWorkflowState) -> dict[str, Any]:
-        customer_id = state["input"].get("customer_id")
+        customer_id = state.get("customer_id") or state.get("input", {}).get("customer_id")
         if not customer_id:
             return {
                 "errors": [
@@ -37,7 +37,7 @@ def make_load_customer_node(customer_repo: CustomerRepository, audit: AuditLogge
                 "routing_signal": "missing_info",
             }
 
-        return {"customer": customer.model_dump(), "routing_signal": None}
+        return {"customer": customer.model_dump(mode="json"), "routing_signal": None}
 
     return load_customer
 
@@ -58,7 +58,7 @@ def make_calculate_risk_node(risk_service: RiskScoringService, audit: AuditLogge
         for attempt in range(1, 3):
             try:
                 result = risk_service.calculate(customer)
-                return {"risk_result": result.model_dump()}
+                return {"risk_result": result.model_dump(mode="json")}
             except RiskServiceTimeoutError:
                 if attempt == 2:
                     return {
@@ -89,20 +89,20 @@ def make_check_compliance_node(audit: AuditLogger):
         if risk.risk_score > 80:
             return {
                 "routing_signal": "require_human_review",
-                "policy_result": credit_result.model_dump(),
+                "policy_result": credit_result.model_dump(mode="json"),
                 "status": "waiting_for_human_review",
             }
 
         if not credit_result.approved or not compliance_result.approved:
             return {
                 "routing_signal": "rejected",
-                "policy_result": credit_result.model_dump(),
+                "policy_result": credit_result.model_dump(mode="json"),
                 "decision": "rejected",
             }
 
         return {
             "routing_signal": "approved",
-            "policy_result": credit_result.model_dump(),
+            "policy_result": credit_result.model_dump(mode="json"),
             "decision": "approved",
         }
 
