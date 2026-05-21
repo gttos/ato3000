@@ -21,13 +21,13 @@ TestingSessionLocal = async_sessionmaker(
     autocommit=False, autoflush=False, bind=engine, class_=AsyncSession
 )
 
+
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def init_db():
     """Create test database if not exists and create tables."""
     # Connect to default database to create the test database
     temp_engine = create_async_engine(
-        settings.database_url,
-        isolation_level="AUTOCOMMIT"
+        settings.database_url, isolation_level="AUTOCOMMIT"
     )
     async with temp_engine.connect() as conn:
         try:
@@ -46,21 +46,37 @@ async def init_db():
 
 
 @pytest_asyncio.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Test session with transaction rollback."""
-    async with TestingSessionLocal() as session:
+async def testing_session_local() -> AsyncGenerator[async_sessionmaker[AsyncSession], None]:
+    """Function-scoped session maker to avoid event loop conflicts in async tests."""
+    test_engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
+    local_sessionmaker = async_sessionmaker(
+        autocommit=False, autoflush=False, bind=test_engine, class_=AsyncSession
+    )
+    yield local_sessionmaker
+    await test_engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session(testing_session_local) -> AsyncGenerator[AsyncSession, None]:
+    """Test session with clean state."""
+    from sqlalchemy import delete
+    from app.adapters.db.models import WorkflowRunModel, WorkflowEventModel, CustomerModel, WorkflowJobModel
+    async with testing_session_local() as session:
+        await session.execute(delete(WorkflowEventModel))
+        await session.execute(delete(WorkflowRunModel))
+        await session.execute(delete(WorkflowJobModel))
+        await session.execute(delete(CustomerModel))
+        await session.commit()
         yield session
-        # No rollback here needed since we use isolated database per run
-        # but to keep it clean:
         await session.rollback()
 
 
 @pytest_asyncio.fixture
-async def test_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+async def test_client(db_session: AsyncSession, testing_session_local) -> AsyncGenerator[AsyncClient, None]:
     """Test client with mocked dependencies."""
 
     async def override_get_db():
-        async with TestingSessionLocal() as session:
+        async with testing_session_local() as session:
             yield session
 
     def override_get_llm():

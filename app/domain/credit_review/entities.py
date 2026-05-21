@@ -22,7 +22,7 @@ class Customer(BaseModel):
 
 class RiskResult(BaseModel):
     customer_id: str
-    risk_score: int              # 0-100
+    risk_score: int  # 0-100
     risk_label: Literal["low", "medium", "high", "very_high"]
     factors: list[dict]
     computed_at: datetime

@@ -1,9 +1,8 @@
 from typing import Any
 
+from app.domain.credit_review.entities import Customer, RiskResult
 from app.domain.credit_review.exceptions import RiskServiceTimeoutError
 from app.domain.credit_review.policies import CompliancePolicy, CreditPolicy
-
-from app.domain.credit_review.entities import Customer, RiskResult
 from app.domain.shared.errors import WorkflowError
 from app.observability.audit import AuditLogger
 from app.ports.customer_repository import CustomerRepository
@@ -14,7 +13,9 @@ from .state import ToolsWorkflowState
 
 def make_load_customer_node(customer_repo: CustomerRepository, audit: AuditLogger):
     async def load_customer(state: ToolsWorkflowState) -> dict[str, Any]:
-        customer_id = state.get("customer_id") or state.get("input", {}).get("customer_id")
+        customer_id = state.get("customer_id") or state.get("input", {}).get(
+            "customer_id"
+        )
         if not customer_id:
             return {
                 "errors": [

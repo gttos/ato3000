@@ -25,9 +25,11 @@ class WorkflowRegistry:
 
         if workflow_type == "tools_and_lambdas":
             if not self.session:
-                raise ValueError("AsyncSession is required for tools_and_lambdas workflow")
-            from app.adapters.db.customer_repo import PostgreSQLCustomerRepository
+                raise ValueError(
+                    "AsyncSession is required for tools_and_lambdas workflow"
+                )
             from app.adapters.aws.fake_lambda import FakeLambdaRiskScoringService
+            from app.adapters.db.customer_repo import PostgreSQLCustomerRepository
 
             customer_repo = PostgreSQLCustomerRepository(self.session)
             risk_service = FakeLambdaRiskScoringService()

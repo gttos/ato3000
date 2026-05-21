@@ -26,7 +26,7 @@ class FakeLambdaRiskScoringService(RiskScoringService):
             risk_score=score,
             risk_label=self._label(score),
             factors=self._factors(customer),
-            computed_at=datetime.now(UTC)
+            computed_at=datetime.now(UTC),
         )
 
     def _compute_score(self, customer: Customer) -> int:
@@ -37,9 +37,12 @@ class FakeLambdaRiskScoringService(RiskScoringService):
         return min(100, score)
 
     def _label(self, score: int) -> str:
-        if score <= 30: return "low"
-        if score <= 60: return "medium"
-        if score <= 80: return "high"
+        if score <= 30:
+            return "low"
+        if score <= 60:
+            return "medium"
+        if score <= 80:
+            return "high"
         return "very_high"
 
     def _factors(self, customer: Customer) -> list[dict]:

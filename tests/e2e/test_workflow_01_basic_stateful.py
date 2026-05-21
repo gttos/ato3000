@@ -4,7 +4,6 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.adapters.db.models import WorkflowEventModel
 from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
 from app.api.routes import get_llm_gateway
@@ -52,9 +51,10 @@ def setup_fake_gateway_missing_info() -> FakeLLMGateway:
 
 @pytest.mark.asyncio
 async def test_happy_path_with_complete_message(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_complete
+    fake_gateway = setup_fake_gateway_complete()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -62,15 +62,29 @@ async def test_happy_path_with_complete_message(
     }
 
     response = await test_client.post("/workflow-runs", json=payload)
-    assert response.status_code == 201
+    assert response.status_code == 202
+    data = response.json()
+    run_id = data["run_id"]
+    import asyncio
+
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     assert data["status"] == "completed"
     assert data["result"]["response"] == "Your request is completed."
 
 
 @pytest.mark.asyncio
-async def test_missing_info_path(test_client: AsyncClient):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_missing_info
+async def test_missing_info_path(test_client: AsyncClient, testing_session_local):
+    fake_gateway = setup_fake_gateway_missing_info()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -78,7 +92,20 @@ async def test_missing_info_path(test_client: AsyncClient):
     }
 
     response = await test_client.post("/workflow-runs", json=payload)
-    assert response.status_code == 201
+    assert response.status_code == 202
+    data = response.json()
+    run_id = data["run_id"]
+    import asyncio
+
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
+
+    response = await test_client.get(f"/workflow-runs/{run_id}")
     data = response.json()
     assert data["status"] == "completed"
     assert data["result"]["response"] == "Please provide your customer ID."
@@ -86,9 +113,10 @@ async def test_missing_info_path(test_client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_audit_events_are_recorded(
-    test_client: AsyncClient, db_session: AsyncSession
+    test_client: AsyncClient, db_session: AsyncSession, testing_session_local
 ):
-    app.dependency_overrides[get_llm_gateway] = setup_fake_gateway_complete
+    fake_gateway = setup_fake_gateway_complete()
+    app.dependency_overrides[get_llm_gateway] = lambda: fake_gateway
 
     payload = {
         "workflow_type": "basic_stateful",
@@ -97,6 +125,15 @@ async def test_audit_events_are_recorded(
 
     response = await test_client.post("/workflow-runs", json=payload)
     run_id = response.json()["run_id"]
+    import asyncio
+
+    from app.workers.workflow_worker import WorkflowWorker
+
+    worker = WorkflowWorker(poll_interval=0.1, session_maker=testing_session_local, llm_gateway=fake_gateway)
+    task = asyncio.create_task(worker.start())
+    await asyncio.sleep(0.5)
+    worker.stop()
+    await task
 
     # Query events from DB
     result = await db_session.execute(

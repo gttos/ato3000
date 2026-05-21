@@ -5,11 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.llm.langchain_gateway import LangChainLLMGateway
-from app.api.schemas import CreateWorkflowRunRequest, WorkflowRunResponse
+from app.api.schemas import (
+    CreateWorkflowRunRequest,
+    WorkflowRunQueuedResponse,
+    WorkflowRunResponse,
+)
 from app.application.commands import RunWorkflowCommand
 from app.application.workflow_registry import WorkflowRegistry
 from app.application.workflow_runner import WorkflowRunner
 from app.infrastructure.db import get_db_session
+from app.infrastructure.queue import WorkflowJobQueue
 from app.infrastructure.repositories import DatabaseAuditLogger, WorkflowRunRepository
 from app.ports.llm import LLMGateway
 
@@ -21,12 +26,12 @@ def get_llm_gateway() -> LLMGateway:
     return LangChainLLMGateway()
 
 
-@router.post("", response_model=WorkflowRunResponse, status_code=201)
+@router.post("", response_model=WorkflowRunQueuedResponse, status_code=202)
 async def create_workflow_run(
     request: CreateWorkflowRunRequest,
     session: Annotated[AsyncSession, Depends(get_db_session)],
     llm_gateway: Annotated[LLMGateway, Depends(get_llm_gateway)],
-) -> WorkflowRunResponse:
+) -> WorkflowRunQueuedResponse:
     try:
         # Resolve dependencies
         repository = WorkflowRunRepository(session)
@@ -34,8 +39,12 @@ async def create_workflow_run(
         registry = WorkflowRegistry(
             llm_gateway=llm_gateway, audit_logger=audit_logger, session=session
         )
+        queue = WorkflowJobQueue(session)
         runner = WorkflowRunner(
-            registry=registry, repository=repository, audit_logger=audit_logger
+            registry=registry,
+            repository=repository,
+            audit_logger=audit_logger,
+            queue=queue,
         )
 
         command = RunWorkflowCommand(
@@ -45,11 +54,17 @@ async def create_workflow_run(
             correlation_id=request.metadata.get("correlation_id", str(uuid.uuid4())),
         )
 
-        # We run the entire flow within one transaction for the sync phase
         async with session.begin():
-            response = await runner.run_sync(command)
-
-        return response
+            run = await runner.enqueue(command)
+            return WorkflowRunQueuedResponse(
+                run_id=run.run_id,
+                status="queued",
+                correlation_id=run.correlation_id,
+                links={
+                    "self": f"/workflow-runs/{run.run_id}",
+                    "events": f"/workflow-runs/{run.run_id}/events",
+                },
+            )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:

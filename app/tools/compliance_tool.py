@@ -13,10 +13,14 @@ class ComplianceTool(BaseTool):
     compliance_service: Any = Field(exclude=True)
     audit: Any = Field(exclude=True)
 
-    def _run(self, customer_data: dict[str, Any], risk_data: dict[str, Any]) -> dict[str, Any]:
+    def _run(
+        self, customer_data: dict[str, Any], risk_data: dict[str, Any]
+    ) -> dict[str, Any]:
         raise NotImplementedError("Use _arun instead")
 
-    async def _arun(self, customer_data: dict[str, Any], risk_data: dict[str, Any]) -> dict[str, Any]:
+    async def _arun(
+        self, customer_data: dict[str, Any], risk_data: dict[str, Any]
+    ) -> dict[str, Any]:
         customer = Customer(**customer_data)
         risk = RiskResult(**risk_data)
 
