@@ -7,11 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.llm.langchain_gateway import LangChainLLMGateway
 from app.api.schemas import (
     CreateWorkflowRunRequest,
+    ResumeWorkflowRunRequest,
+    WorkflowEventSchema,
+    WorkflowEventsResponse,
     WorkflowRunQueuedResponse,
     WorkflowRunResponse,
-    ResumeWorkflowRunRequest,
-    WorkflowEventsResponse,
-    WorkflowEventSchema,
 )
 from app.application.commands import RunWorkflowCommand
 from app.application.workflow_registry import WorkflowRegistry
@@ -124,7 +124,7 @@ async def resume_workflow_run(
         if run.status != "waiting_for_human_review":
             raise HTTPException(
                 status_code=409,
-                detail=f"Workflow run {run_id} is not waiting for human review (current status: {run.status})"
+                detail=f"Workflow run {run_id} is not waiting for human review (current status: {run.status})",
             )
 
         payload = request.model_dump()

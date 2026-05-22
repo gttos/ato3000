@@ -1,14 +1,14 @@
-import pytest
 import asyncio
+
+import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.db.models import CustomerModel, WorkflowEventModel, WorkflowRunModel
+from app.adapters.db.models import CustomerModel
 from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
 from app.api.routes import get_llm_gateway
 from app.main import app
-from app.domain.shared.errors import WorkflowError
+
 
 @pytest.fixture(autouse=True)
 def setup_gateway():
@@ -47,7 +47,7 @@ async def test_high_risk_customer_pauses_workflow(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -58,6 +58,7 @@ async def test_high_risk_customer_pauses_workflow(
     data = response.json()
     assert data["status"] == "waiting_for_human_review"
     assert data["result"]["decision"] == "human_review"
+
 
 @pytest.mark.asyncio
 async def test_resume_with_approval_completes_workflow(
@@ -89,7 +90,7 @@ async def test_resume_with_approval_completes_workflow(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -102,7 +103,9 @@ async def test_resume_with_approval_completes_workflow(
 
     # Now resume it
     resume_payload = {"approved": True, "reviewer_id": "analyst_1", "notes": "OK"}
-    resume_response = await test_client.post(f"/workflow-runs/{run_id}/resume", json=resume_payload)
+    resume_response = await test_client.post(
+        f"/workflow-runs/{run_id}/resume", json=resume_payload
+    )
     print("RESUME RESPONSE:", resume_response.status_code, resume_response.text)
     assert resume_response.status_code == 200
     assert resume_response.json()["status"] == "completed"
@@ -112,6 +115,7 @@ async def test_resume_with_approval_completes_workflow(
     data = response.json()
     assert data["status"] == "completed"
     assert data["result"]["decision"] == "approved"
+
 
 @pytest.mark.asyncio
 async def test_resume_with_rejection_routes_to_rejection(
@@ -142,7 +146,7 @@ async def test_resume_with_rejection_routes_to_rejection(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -155,7 +159,9 @@ async def test_resume_with_rejection_routes_to_rejection(
 
     # Now resume it with rejection
     resume_payload = {"approved": False, "reviewer_id": "analyst_1", "notes": "Denied"}
-    resume_response = await test_client.post(f"/workflow-runs/{run_id}/resume", json=resume_payload)
+    resume_response = await test_client.post(
+        f"/workflow-runs/{run_id}/resume", json=resume_payload
+    )
     assert resume_response.status_code == 200
     assert resume_response.json()["status"] == "completed"
 
@@ -164,6 +170,7 @@ async def test_resume_with_rejection_routes_to_rejection(
     data = response.json()
     assert data["status"] == "completed"
     assert data["result"]["decision"] == "rejected"
+
 
 @pytest.mark.asyncio
 async def test_resume_non_paused_run_raises_error(
@@ -195,7 +202,7 @@ async def test_resume_non_paused_run_raises_error(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -206,8 +213,11 @@ async def test_resume_non_paused_run_raises_error(
     assert response.json()["status"] == "completed"
 
     resume_payload = {"approved": True, "reviewer_id": "analyst_1", "notes": "OK"}
-    resume_response = await test_client.post(f"/workflow-runs/{run_id}/resume", json=resume_payload)
+    resume_response = await test_client.post(
+        f"/workflow-runs/{run_id}/resume", json=resume_payload
+    )
     assert resume_response.status_code == 409
+
 
 @pytest.mark.asyncio
 async def test_hitl_events_in_audit_trail(
@@ -238,7 +248,7 @@ async def test_hitl_events_in_audit_trail(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)

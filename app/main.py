@@ -4,10 +4,12 @@ from fastapi import FastAPI
 
 from app.api.routes import router as workflow_runs_router
 from app.infrastructure.config import settings
+from app.infrastructure.logging import setup_logging
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    setup_logging()
     # Startup: (Ready for DB schema initialization in future phases)
     yield
     # Shutdown: (Ready for cleanup in future phases)

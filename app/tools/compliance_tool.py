@@ -4,6 +4,7 @@ from langchain_core.tools import BaseTool
 from pydantic import Field
 
 from app.domain.credit_review.entities import Customer, RiskResult
+from app.observability.audit import track_tool_call
 
 
 class ComplianceTool(BaseTool):
@@ -18,6 +19,7 @@ class ComplianceTool(BaseTool):
     ) -> dict[str, Any]:
         raise NotImplementedError("Use _arun instead")
 
+    @track_tool_call("compliance_check")
     async def _arun(
         self, customer_data: dict[str, Any], risk_data: dict[str, Any]
     ) -> dict[str, Any]:

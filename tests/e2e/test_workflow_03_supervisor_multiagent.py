@@ -1,15 +1,19 @@
 import asyncio
+import importlib
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.db.models import CustomerModel, WorkflowEventModel, WorkflowRunModel
+from app.adapters.db.models import CustomerModel, WorkflowEventModel
 from app.adapters.fake.fake_llm_gateway import FakeLLMGateway
 from app.api.routes import get_llm_gateway
 from app.main import app
-import importlib
-prompts_module = importlib.import_module("app.workflows.03_supervisor_multiagent.prompts")
+
+prompts_module = importlib.import_module(
+    "app.workflows.03_supervisor_multiagent.prompts"
+)
 FinancialRequestExtraction = prompts_module.FinancialRequestExtraction
 from app.workers.workflow_worker import WorkflowWorker
 
@@ -63,7 +67,9 @@ async def test_happy_path_low_risk_approved(
 
     payload = {
         "workflow_type": "supervisor_multiagent",
-        "input": {"raw_request": "I would like to apply for a $5000 loan. My customer ID is C_HAPPY."},
+        "input": {
+            "raw_request": "I would like to apply for a $5000 loan. My customer ID is C_HAPPY."
+        },
     }
 
     response = await test_client.post("/workflow-runs", json=payload)
@@ -129,7 +135,9 @@ async def test_high_risk_triggers_hitl(
 
     payload = {
         "workflow_type": "supervisor_multiagent",
-        "input": {"raw_request": "I need a loan for $5000. My customer ID is C_HIGH_RISK."},
+        "input": {
+            "raw_request": "I need a loan for $5000. My customer ID is C_HIGH_RISK."
+        },
     }
 
     response = await test_client.post("/workflow-runs", json=payload)
@@ -312,7 +320,9 @@ async def test_resume_after_hitl_completes(
 
     payload = {
         "workflow_type": "supervisor_multiagent",
-        "input": {"raw_request": "I need a loan for $5000. My customer ID is C_HIGH_RISK_RESUME."},
+        "input": {
+            "raw_request": "I need a loan for $5000. My customer ID is C_HIGH_RISK_RESUME."
+        },
     }
 
     response = await test_client.post("/workflow-runs", json=payload)
@@ -333,7 +343,11 @@ async def test_resume_after_hitl_completes(
     assert response.json()["status"] == "waiting_for_human_review"
 
     # Now resume with approval
-    resume_payload = {"approved": True, "reviewer_id": "manager_1", "notes": "Looks OK to me"}
+    resume_payload = {
+        "approved": True,
+        "reviewer_id": "manager_1",
+        "notes": "Looks OK to me",
+    }
     resume_response = await test_client.post(
         f"/workflow-runs/{run_id}/resume", json=resume_payload
     )

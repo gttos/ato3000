@@ -2,7 +2,10 @@ import asyncio
 import json
 import logging
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.observability.tracing import set_correlation_id
 
 from app.adapters.db.models import WorkflowJobModel
 from app.adapters.llm.langchain_gateway import LangChainLLMGateway
@@ -14,16 +17,15 @@ from app.infrastructure.db import async_session_maker
 from app.infrastructure.queue import WorkflowJobQueue
 from app.infrastructure.repositories import DatabaseAuditLogger, WorkflowRunRepository
 
-logging.basicConfig(level=settings.log_level)
-logger = logging.getLogger("worker")
+logger = structlog.get_logger("worker")
 
 
 class WorkflowWorker:
     def __init__(
         self,
         poll_interval: float = float(settings.worker_poll_interval_seconds),
-        session_maker = None,
-        llm_gateway = None,
+        session_maker=None,
+        llm_gateway=None,
     ):
         self.poll_interval = poll_interval
         self.session_maker = session_maker or async_session_maker
@@ -44,7 +46,7 @@ class WorkflowWorker:
                         await self._process_job(job, session, queue)
                     else:
                         await asyncio.sleep(self.poll_interval)
-            except Exception as e:
+            except Exception:
                 logger.exception("Worker loop error occurred")
                 await asyncio.sleep(self.poll_interval)
 
@@ -57,9 +59,13 @@ class WorkflowWorker:
         """Execute one job. Handle errors and retry logic."""
         job_id = job.job_id
         run_id = job.run_id
-        logger.info(f"Processing job {job_id} for run {run_id}")
         try:
             command = RunWorkflowCommand(**json.loads(job.payload))
+
+            # Set context variable for logs in this task
+            set_correlation_id(command.correlation_id or run_id)
+
+            logger.info(f"Processing job {job_id} for run {run_id}")
 
             # Resolve dependencies to execute runner.run_sync
             repository = WorkflowRunRepository(session)
@@ -87,7 +93,7 @@ class WorkflowWorker:
             try:
                 await queue.mark_failed(job_id, error=str(e))
                 await session.commit()
-            except Exception as inner_e:
+            except Exception:
                 logger.exception(f"Failed to mark job as failed: job_id={job_id}")
 
 
