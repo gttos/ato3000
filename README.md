@@ -186,6 +186,9 @@ docker-compose exec api pytest tests/ --cov=app --cov-report=html
 | [`docs/implementation-plan.md`](docs/implementation-plan.md) | Plan fase por fase detallado con criterios de aceptación |
 | [`docs/json-contracts.md`](docs/json-contracts.md) | Contratos JSON detallados para la API y eventos internos |
 | [`docs/testing-strategy.md`](docs/testing-strategy.md) | Filosofía e inventario detallado de pruebas unitarias, integración y E2E |
+| [`docs/production-notes.md`](docs/production-notes.md) | Limitaciones del lab y arquitectura detallada para la migración a AWS |
+| [`docs/workflow-design.md`](docs/workflow-design.md) | Guía de 12 pasos para diseñar e implementar un nuevo workflow desde cero |
+| [`docs/interview-prep.md`](docs/interview-prep.md) | Cuestionario detallado de preparación para entrevistas técnicas |
 | [`docs/jules-prompts/`](docs/jules-prompts/) | Instrucciones y prompts de ejecución técnica para cada fase de desarrollo |
 
 ---
@@ -201,6 +204,7 @@ docker-compose exec api pytest tests/ --cov=app --cov-report=html
 | 4 — Checkpointing + HITL | ⬜ | Pausas con interrupción condicional de LangGraph y reanudación vía API |
 | 5 — Supervisor | ⬜ | Orquestación multi-agente con supervisor de transiciones y subagentes |
 | 6 — Observabilidad + Tests | ✅ | Decoradores e instrumentación global con cobertura global de código ≥ 80% |
+| 7 — Notas de Producción | ✅ | Documentación reflexiva, migración a AWS, diseño de workflows y checklist de entrevistas |
 
 ---
 
