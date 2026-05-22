@@ -79,6 +79,12 @@ class WorkflowRunner:
 
         # 3. Get graph from registry
         graph = self.registry.get_graph(command.workflow_type)
+        if graph.checkpointer and hasattr(graph.checkpointer, "setup"):
+            if not getattr(graph.checkpointer, "_is_setup", False):
+                if hasattr(graph.checkpointer, "conn") and hasattr(graph.checkpointer.conn, "open"):
+                    await graph.checkpointer.conn.open()
+                await graph.checkpointer.setup()
+                graph.checkpointer._is_setup = True
 
         # 4. Build initial state from command
         initial_state = {
@@ -95,28 +101,29 @@ class WorkflowRunner:
             config = {"configurable": {"thread_id": run_id}}
             final_state = await graph.ainvoke(initial_state, config)
 
-            state_snapshot = await graph.aget_state(config)
-            if state_snapshot.next:  # graph has pending nodes = it was interrupted
-                updated_model = await self.repository.update(
-                    run_id=run_id, status="waiting_for_human_review"
-                )
-                await self.audit_logger.log_event(
-                    run_id=run_id,
-                    correlation_id=correlation_id,
-                    workflow_type=command.workflow_type,
-                    event_type="workflow.human_review_required",
-                    metadata={"pending_nodes": list(state_snapshot.next)},
-                )
+            if graph.checkpointer:
+                state_snapshot = await graph.aget_state(config)
+                if state_snapshot.next:  # graph has pending nodes = it was interrupted
+                    updated_model = await self.repository.update(
+                        run_id=run_id, status="waiting_for_human_review", result=final_state
+                    )
+                    await self.audit_logger.log_event(
+                        run_id=run_id,
+                        correlation_id=correlation_id,
+                        workflow_type=command.workflow_type,
+                        event_type="workflow.human_review_required",
+                        metadata={"pending_nodes": list(state_snapshot.next)},
+                    )
 
-                return WorkflowRunResponse(
-                    run_id=updated_model.run_id,
-                    workflow_type=updated_model.workflow_type,
-                    status=updated_model.status,
-                    correlation_id=updated_model.correlation_id,
-                    created_at=updated_model.created_at,
-                    result=final_state,
-                    errors=final_state.get("errors", []),
-                )
+                    return WorkflowRunResponse(
+                        run_id=updated_model.run_id,
+                        workflow_type=updated_model.workflow_type,
+                        status=updated_model.status,
+                        correlation_id=updated_model.correlation_id,
+                        created_at=updated_model.created_at,
+                        result=final_state,
+                        errors=final_state.get("errors", []),
+                    )
 
             # Normal completion
             # Check for errors array in state
@@ -151,6 +158,8 @@ class WorkflowRunner:
 
         except Exception as e:
             # Handle unhandled graph exceptions
+            import traceback
+            traceback.print_exc()
             updated_model = await self.repository.update(
                 run_id=run_id,
                 status="failed",
@@ -184,15 +193,18 @@ class WorkflowRunner:
 
         config = {"configurable": {"thread_id": run_id}}
         graph = self.registry.get_graph(model.workflow_type)
+        if graph.checkpointer and hasattr(graph.checkpointer, "setup"):
+            if not getattr(graph.checkpointer, "_is_setup", False):
+                if hasattr(graph.checkpointer, "conn") and hasattr(graph.checkpointer.conn, "open"):
+                    await graph.checkpointer.conn.open()
+                await graph.checkpointer.setup()
+                graph.checkpointer._is_setup = True
 
         # Inject human decision into the checkpoint state
         await graph.aupdate_state(
             config,
             {
                 "human_decision": payload,
-                "routing_signal": "human_approved"
-                if payload.get("approved")
-                else "human_rejected",
             },
         )
 

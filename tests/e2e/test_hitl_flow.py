@@ -103,6 +103,7 @@ async def test_resume_with_approval_completes_workflow(
     # Now resume it
     resume_payload = {"approved": True, "reviewer_id": "analyst_1", "notes": "OK"}
     resume_response = await test_client.post(f"/workflow-runs/{run_id}/resume", json=resume_payload)
+    print("RESUME RESPONSE:", resume_response.status_code, resume_response.text)
     assert resume_response.status_code == 200
     assert resume_response.json()["status"] == "completed"
 
@@ -250,4 +251,4 @@ async def test_hitl_events_in_audit_trail(
 
     # Expect hitl events (when we paused)
     event_types = [e["event_type"] for e in events]
-    assert any(e in event_types for e in ("workflow.run.waiting_for_human_review", "workflow.node.started"))
+    assert "workflow.human_review_required" in event_types

@@ -30,15 +30,25 @@ class WorkflowRegistry:
                 )
             from app.adapters.aws.fake_lambda import FakeLambdaRiskScoringService
             from app.adapters.db.customer_repo import PostgreSQLCustomerRepository
+            from app.infrastructure.checkpointer import get_checkpointer
+            from app.infrastructure.config import settings
 
             customer_repo = PostgreSQLCustomerRepository(self.session)
             risk_service = FakeLambdaRiskScoringService()
+
+            checkpoint_url = settings.checkpoint_db_url
+            bind = self.session.bind
+            if bind and hasattr(bind, "url") and "ato3000_test" in str(bind.url):
+                checkpoint_url = settings.checkpoint_db_url.replace("/ato3000", "/ato3000_test")
+
+            checkpointer = get_checkpointer(checkpoint_url)
 
             module = importlib.import_module("app.workflows.02_tools_and_lambdas.graph")
             return module.build_tools_and_lambdas_graph(
                 customer_repo=customer_repo,
                 risk_service=risk_service,
                 audit=self.audit_logger,
+                checkpointer=checkpointer,
             )
 
         raise ValueError(f"Unknown workflow type: {workflow_type}")

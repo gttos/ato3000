@@ -92,6 +92,7 @@ def make_check_compliance_node(audit: AuditLogger):
                 "routing_signal": "require_human_review",
                 "policy_result": credit_result.model_dump(mode="json"),
                 "status": "waiting_for_human_review",
+                "decision": "human_review",
             }
 
         if not credit_result.approved or not compliance_result.approved:
@@ -112,6 +113,13 @@ def make_check_compliance_node(audit: AuditLogger):
 
 def make_require_human_review_node(audit: AuditLogger):
     async def require_human_review(state: ToolsWorkflowState) -> dict[str, Any]:
+        human_decision = state.get("human_decision")
+        if human_decision:
+            approved = human_decision.get("approved")
+            return {
+                "routing_signal": "human_approved" if approved else "human_rejected",
+                "status": "completed"
+            }
         return {"decision": "human_review", "status": "waiting_for_human_review"}
 
     return require_human_review
@@ -119,14 +127,14 @@ def make_require_human_review_node(audit: AuditLogger):
 
 def make_generate_rejection_summary_node(audit: AuditLogger):
     async def generate_rejection_summary(state: ToolsWorkflowState) -> dict[str, Any]:
-        return {"decision": "rejected"}
+        return {"decision": "rejected", "status": "completed"}
 
     return generate_rejection_summary
 
 
 def make_generate_manager_summary_node(audit: AuditLogger):
     async def generate_manager_summary(state: ToolsWorkflowState) -> dict[str, Any]:
-        return {"decision": "approved"}
+        return {"decision": "approved", "status": "completed"}
 
     return generate_manager_summary
 
