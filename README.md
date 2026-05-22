@@ -200,7 +200,7 @@ docker-compose exec api pytest tests/ --cov=app --cov-report=html
 | 3 — Cola + Worker | ⬜ | Desacoplamiento de procesos asíncronos y bucle de worker |
 | 4 — Checkpointing + HITL | ⬜ | Pausas con interrupción condicional de LangGraph y reanudación vía API |
 | 5 — Supervisor | ⬜ | Orquestación multi-agente con supervisor de transiciones y subagentes |
-| 6 — Observabilidad + Tests | ⬜ | Decoradores e instrumentación global con cobertura global de código ≥ 80% |
+| 6 — Observabilidad + Tests | ✅ | Decoradores e instrumentación global con cobertura global de código ≥ 80% |
 
 ---
 

@@ -28,7 +28,9 @@ class MockRunner:
 
 
 @pytest.mark.asyncio
-async def test_worker_processes_pending_job(db_session: AsyncSession, testing_session_local):
+async def test_worker_processes_pending_job(
+    db_session: AsyncSession, testing_session_local
+):
     queue = WorkflowJobQueue(db_session)
     run_id = str(uuid.uuid4())
     cmd = RunWorkflowCommand(
@@ -77,7 +79,9 @@ async def test_worker_processes_pending_job(db_session: AsyncSession, testing_se
 
 
 @pytest.mark.asyncio
-async def test_worker_handles_job_failure_gracefully(db_session: AsyncSession, testing_session_local):
+async def test_worker_handles_job_failure_gracefully(
+    db_session: AsyncSession, testing_session_local
+):
     queue = WorkflowJobQueue(db_session)
     run_id = str(uuid.uuid4())
     cmd = RunWorkflowCommand(workflow_type="basic_stateful", input_data={})

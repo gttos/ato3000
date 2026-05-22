@@ -39,7 +39,9 @@ class WorkflowRegistry:
             checkpoint_url = settings.checkpoint_db_url
             bind = self.session.bind
             if bind and hasattr(bind, "url") and "ato3000_test" in str(bind.url):
-                checkpoint_url = settings.checkpoint_db_url.replace("/ato3000", "/ato3000_test")
+                checkpoint_url = settings.checkpoint_db_url.replace(
+                    "/ato3000", "/ato3000_test"
+                )
 
             checkpointer = get_checkpointer(checkpoint_url)
 
@@ -67,11 +69,15 @@ class WorkflowRegistry:
             checkpoint_url = settings.checkpoint_db_url
             bind = self.session.bind
             if bind and hasattr(bind, "url") and "ato3000_test" in str(bind.url):
-                checkpoint_url = settings.checkpoint_db_url.replace("/ato3000", "/ato3000_test")
+                checkpoint_url = settings.checkpoint_db_url.replace(
+                    "/ato3000", "/ato3000_test"
+                )
 
             checkpointer = get_checkpointer(checkpoint_url)
 
-            module = importlib.import_module("app.workflows.03_supervisor_multiagent.graph")
+            module = importlib.import_module(
+                "app.workflows.03_supervisor_multiagent.graph"
+            )
             return module.build_supervisor_multiagent_graph(
                 customer_repo=customer_repo,
                 risk_service=risk_service,

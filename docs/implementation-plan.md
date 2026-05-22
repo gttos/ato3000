@@ -388,4 +388,4 @@ Aprender patrones reales de observabilidad, trazabilidad distribuida e instrumen
 | 3 | Cola de tareas + Worker | Desacoplamiento asíncrono y persistencia transaccional |
 | 4 | Checkpointing + HITL | Interrupción, checkpoints PostgresSaver y reanudación |
 | 5 | Supervisor + Subagentes | ✅ Orquestación multi-agente híbrida |
-| 6 | Observability + Pruebas | Instrumentación automatizada y endurecimiento para producción |
+| 6 | Observability + Pruebas | ✅ Instrumentación automatizada y endurecimiento para producción |

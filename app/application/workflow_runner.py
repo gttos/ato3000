@@ -81,7 +81,9 @@ class WorkflowRunner:
         graph = self.registry.get_graph(command.workflow_type)
         if graph.checkpointer and hasattr(graph.checkpointer, "setup"):
             if not getattr(graph.checkpointer, "_is_setup", False):
-                if hasattr(graph.checkpointer, "conn") and hasattr(graph.checkpointer.conn, "open"):
+                if hasattr(graph.checkpointer, "conn") and hasattr(
+                    graph.checkpointer.conn, "open"
+                ):
                     await graph.checkpointer.conn.open()
                 await graph.checkpointer.setup()
                 graph.checkpointer._is_setup = True
@@ -105,7 +107,9 @@ class WorkflowRunner:
                 state_snapshot = await graph.aget_state(config)
                 if state_snapshot.next:  # graph has pending nodes = it was interrupted
                     updated_model = await self.repository.update(
-                        run_id=run_id, status="waiting_for_human_review", result=final_state
+                        run_id=run_id,
+                        status="waiting_for_human_review",
+                        result=final_state,
                     )
                     await self.audit_logger.log_event(
                         run_id=run_id,
@@ -159,6 +163,7 @@ class WorkflowRunner:
         except Exception as e:
             # Handle unhandled graph exceptions
             import traceback
+
             traceback.print_exc()
             updated_model = await self.repository.update(
                 run_id=run_id,
@@ -195,7 +200,9 @@ class WorkflowRunner:
         graph = self.registry.get_graph(model.workflow_type)
         if graph.checkpointer and hasattr(graph.checkpointer, "setup"):
             if not getattr(graph.checkpointer, "_is_setup", False):
-                if hasattr(graph.checkpointer, "conn") and hasattr(graph.checkpointer.conn, "open"):
+                if hasattr(graph.checkpointer, "conn") and hasattr(
+                    graph.checkpointer.conn, "open"
+                ):
                     await graph.checkpointer.conn.open()
                 await graph.checkpointer.setup()
                 graph.checkpointer._is_setup = True

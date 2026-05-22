@@ -35,5 +35,7 @@ dev = [
     "langchain-openai (>=1.2.1,<2.0.0)",
     "structlog (>=25.5.0,<26.0.0)",
     "pytest (>=9.0.3,<10.0.0)",
-    "ruff (>=0.15.13,<0.16.0)"
+    "ruff (>=0.15.13,<0.16.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "langgraph-checkpoint-postgres (>=2.0.0)"
 ]

@@ -1,6 +1,6 @@
+import asyncio
 from collections.abc import AsyncGenerator
 
-import asyncio
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -57,7 +57,9 @@ async def init_db():
 
 
 @pytest_asyncio.fixture
-async def testing_session_local() -> AsyncGenerator[async_sessionmaker[AsyncSession], None]:
+async def testing_session_local() -> AsyncGenerator[
+    async_sessionmaker[AsyncSession], None
+]:
     """Function-scoped session maker to avoid event loop conflicts in async tests."""
     test_engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
     local_sessionmaker = async_sessionmaker(
@@ -71,19 +73,33 @@ async def testing_session_local() -> AsyncGenerator[async_sessionmaker[AsyncSess
 async def db_session(testing_session_local) -> AsyncGenerator[AsyncSession, None]:
     """Test session with clean state."""
     from sqlalchemy import delete
-    from app.adapters.db.models import WorkflowRunModel, WorkflowEventModel, CustomerModel, WorkflowJobModel
+
+    from app.adapters.db.models import (
+        CustomerModel,
+        WorkflowEventModel,
+        WorkflowJobModel,
+        WorkflowRunModel,
+    )
+
     async with testing_session_local() as session:
         await session.execute(delete(WorkflowEventModel))
         await session.execute(delete(WorkflowRunModel))
         await session.execute(delete(WorkflowJobModel))
         await session.execute(delete(CustomerModel))
         await session.commit()
+
+    async with testing_session_local() as session:
         yield session
-        await session.rollback()
+        try:
+            await session.rollback()
+        except Exception:
+            pass
 
 
 @pytest_asyncio.fixture
-async def test_client(db_session: AsyncSession, testing_session_local) -> AsyncGenerator[AsyncClient, None]:
+async def test_client(
+    db_session: AsyncSession, testing_session_local
+) -> AsyncGenerator[AsyncClient, None]:
     """Test client with mocked dependencies."""
 
     async def override_get_db():

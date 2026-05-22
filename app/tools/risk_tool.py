@@ -9,6 +9,7 @@ from app.domain.credit_review.exceptions import (
     RiskServiceError,
     RiskServiceTimeoutError,
 )
+from app.observability.audit import track_tool_call
 
 
 class RiskScoreTool(BaseTool):
@@ -21,6 +22,7 @@ class RiskScoreTool(BaseTool):
     def _run(self, customer_data: dict[str, Any]) -> dict[str, Any] | str:
         raise NotImplementedError("Use _arun instead")
 
+    @track_tool_call("risk_score")
     async def _arun(self, customer_data: dict[str, Any]) -> dict[str, Any] | str:
         customer = Customer(**customer_data)
 

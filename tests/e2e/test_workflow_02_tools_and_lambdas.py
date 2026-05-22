@@ -44,12 +44,13 @@ async def test_workflow_02_happy_path_approved(
     run_id = response.json()["run_id"]
 
     import asyncio
+
     from app.workers.workflow_worker import WorkflowWorker
 
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -90,12 +91,13 @@ async def test_workflow_02_high_risk_pauses_for_human_review(
     run_id = response.json()["run_id"]
 
     import asyncio
+
     from app.workers.workflow_worker import WorkflowWorker
 
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -123,12 +125,13 @@ async def test_workflow_02_unknown_customer_fails(
     run_id = response.json()["run_id"]
 
     import asyncio
+
     from app.workers.workflow_worker import WorkflowWorker
 
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -173,12 +176,13 @@ async def test_workflow_02_lambda_timeout_handled(
     run_id = response.json()["run_id"]
 
     import asyncio
+
     from app.workers.workflow_worker import WorkflowWorker
 
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)
@@ -224,7 +228,7 @@ async def test_workflow_02_audit_trail_complete(
     worker = WorkflowWorker(
         poll_interval=0.1,
         session_maker=testing_session_local,
-        llm_gateway=FakeLLMGateway()
+        llm_gateway=FakeLLMGateway(),
     )
     task = asyncio.create_task(worker.start())
     await asyncio.sleep(0.5)

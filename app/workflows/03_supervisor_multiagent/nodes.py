@@ -16,7 +16,11 @@ def supervisor_route(state: SupervisorWorkflowState) -> str:
         return "summary_agent"
 
     # If document extraction was ambiguous, escalate immediately
-    if document_ambiguous and "document_agent" in completed and "human_review_agent" not in completed:
+    if (
+        document_ambiguous
+        and "document_agent" in completed
+        and "human_review_agent" not in completed
+    ):
         return "human_review_agent"
 
     # Run risk agent first (if not done)
@@ -28,7 +32,11 @@ def supervisor_route(state: SupervisorWorkflowState) -> str:
         return "compliance_agent"
 
     # If high risk, pause for human review
-    if risk_score is not None and risk_score > 80 and "human_review_agent" not in completed:
+    if (
+        risk_score is not None
+        and risk_score > 80
+        and "human_review_agent" not in completed
+    ):
         return "human_review_agent"
 
     # All agents done, generate summary

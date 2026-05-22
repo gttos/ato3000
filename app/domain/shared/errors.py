@@ -24,3 +24,10 @@ class WorkflowError(BaseModel):
     retryable: bool = False
     severity: Literal["info", "warning", "error", "critical"] = "error"
     metadata: dict[str, Any] = {}
+
+
+class WorkflowEventType(StrEnum):
+    NODE_STARTED = "node.started"
+    NODE_COMPLETED = "node.completed"
+    NODE_FAILED = "node.failed"
+    TOOL_CALLED = "tool.called"
