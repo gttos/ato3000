@@ -1,5 +1,7 @@
 from collections.abc import AsyncGenerator
 
+import asyncio
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -20,6 +22,15 @@ engine = create_async_engine(TEST_DATABASE_URL, echo=False, poolclass=NullPool)
 TestingSessionLocal = async_sessionmaker(
     autocommit=False, autoflush=False, bind=engine, class_=AsyncSession
 )
+
+
+@pytest.fixture(scope="session")
+def event_loop():
+    """Create a session-scoped event loop to prevent 'loop closed' errors during teardown."""
+    policy = asyncio.get_event_loop_policy()
+    loop = policy.new_event_loop()
+    yield loop
+    loop.close()
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
