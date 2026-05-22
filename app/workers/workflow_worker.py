@@ -45,7 +45,7 @@ class WorkflowWorker:
                     else:
                         await asyncio.sleep(self.poll_interval)
             except Exception as e:
-                logger.error(f"Worker loop error: {e}")
+                logger.exception("Worker loop error occurred")
                 await asyncio.sleep(self.poll_interval)
 
     def stop(self) -> None:
@@ -55,7 +55,9 @@ class WorkflowWorker:
         self, job: WorkflowJobModel, session: AsyncSession, queue: WorkflowJobQueue
     ) -> None:
         """Execute one job. Handle errors and retry logic."""
-        logger.info(f"Processing job {job.job_id} for run {job.run_id}")
+        job_id = job.job_id
+        run_id = job.run_id
+        logger.info(f"Processing job {job_id} for run {run_id}")
         try:
             command = RunWorkflowCommand(**json.loads(job.payload))
 
@@ -74,16 +76,19 @@ class WorkflowWorker:
             )
 
             # Execution
-            await runner.run_sync(command, run_id=job.run_id)
+            await runner.run_sync(command, run_id=run_id)
 
             # Mark done
-            await queue.mark_done(job.job_id)
+            await queue.mark_done(job_id)
             await session.commit()
-            logger.info(f"Job {job.job_id} successfully processed")
+            logger.info(f"Job {job_id} successfully processed")
         except Exception as e:
-            logger.error(f"Job failed: job_id={job.job_id}, error={str(e)}")
-            await queue.mark_failed(job.job_id, error=str(e))
-            await session.commit()
+            logger.exception(f"Job failed: job_id={job_id}")
+            try:
+                await queue.mark_failed(job_id, error=str(e))
+                await session.commit()
+            except Exception as inner_e:
+                logger.exception(f"Failed to mark job as failed: job_id={job_id}")
 
 
 if __name__ == "__main__":

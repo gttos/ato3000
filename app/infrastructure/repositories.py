@@ -88,3 +88,13 @@ class DatabaseAuditLogger(AuditLogger):
         self.session.add(event)
         # Flush to ensure it's written inside the transaction
         await self.session.flush()
+
+    async def list_by_run(self, run_id: str) -> list[WorkflowEventModel]:
+        from sqlalchemy import select
+        stmt = (
+            select(WorkflowEventModel)
+            .where(WorkflowEventModel.run_id == run_id)
+            .order_by(WorkflowEventModel.timestamp.asc())
+        )
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())

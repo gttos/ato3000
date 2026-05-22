@@ -18,3 +18,4 @@ class ToolsWorkflowState(TypedDict):
     policy_result: dict[str, Any] | None
     routing_signal: str | None
     decision: str | None
+    human_decision: dict[str, Any] | None

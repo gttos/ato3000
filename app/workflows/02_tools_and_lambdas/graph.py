@@ -27,6 +27,7 @@ def build_tools_and_lambdas_graph(
     customer_repo: CustomerRepository,
     risk_service: RiskScoringService,
     audit: AuditLogger,
+    checkpointer=None,
 ):
     workflow = StateGraph(ToolsWorkflowState)
 
@@ -74,9 +75,19 @@ def build_tools_and_lambdas_graph(
         },
     )
 
-    workflow.add_edge("require_human_review_node", END)
+    workflow.add_conditional_edges(
+        "require_human_review_node",
+        router,
+        {
+            "human_approved": "generate_manager_summary",
+            "human_rejected": "generate_rejection_summary",
+        },
+    )
     workflow.add_edge("generate_rejection_summary", END)
     workflow.add_edge("generate_manager_summary", END)
     workflow.add_edge("ask_missing_info", END)
 
-    return workflow.compile()
+    return workflow.compile(
+        checkpointer=checkpointer,
+        interrupt_before=["require_human_review_node"],
+    )
