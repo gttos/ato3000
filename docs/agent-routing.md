@@ -1,41 +1,31 @@
 # Ato3000 — AI Agent Context Router
 
-This document serves as the official context routing table for AI development agents (like Jules) working on the **Ato3000** monorepo. It defines which documentation files must be loaded for each development phase to prevent context-window bloat, reduce tokens, and maximize coding accuracy.
+> **⚠️ ATENCIÓN AGENTES DE IA (Antigravity, Jules, Codex, etc.):**
+> Este es tu punto de entrada oficial. Antes de escribir una sola línea de código, debes identificar qué tipo de tarea estás haciendo y seguir el flujo de lectura exacto descrito aquí.
+
+Este enrutador reemplaza los viejos prompts de fases por un sistema basado en features. Su objetivo es evitar que satures tu ventana de contexto y garantizar que respetes los estándares arquitectónicos del proyecto.
 
 ---
 
-## 1. Context Load Strategy
+## 1. Enrutador de Tareas
 
-To ensure zero architectural drift, every AI agent MUST:
-1. **Locate its assigned phase** in the routing table below.
-2. **Read the Mandatory Files** first.
-3. **Reference the Secondary Files** only if writing or editing modules in those specific layers.
-4. **Ignore all other files** to avoid overloading context or introducing irrelevant configurations.
+Identificá qué te pidió el usuario y seguí **únicamente** los pasos de esa fila.
 
----
-
-## 2. Phase Routing Table
-
-| Assigned Phase | Mandatory Files (Read First) | Secondary Files (Read for Reference) | Files to Ignore |
+| Tipo de Tarea | Paso 1 (Proceso) | Paso 2 (Lectura Obligatoria) | Paso 3 (Referencias Opcionales) |
 |---|---|---|---|
-| **Phase 0: Skeleton** | `docs/requirements.md`<br>`docs/architecture.md` | `docs/design.md`<br>`docs/alternatives.md` | All phase prompts except `00_project_skeleton.md` |
-| **Phase 1: Basic Workflow** | `docs/architecture.md`<br>`docs/jules-prompts/01_basic_stateful_workflow.md` | `docs/requirements.md`<br>`docs/design.md`<br>`docs/json-contracts.md` | Other workflows' prompts |
-| **Phase 2: Tools + DB + Lambda** | `docs/design.md`<br>`docs/jules-prompts/02_tools_db_fake_lambda.md` | `docs/architecture.md`<br>`docs/json-contracts.md`<br>`docs/alternatives.md` | Other workflows' prompts |
-| **Phase 3: Queue + Worker** | `docs/design.md`<br>`docs/jules-prompts/03_async_queue_worker.md` | `docs/architecture.md`<br>`docs/alternatives.md` | Other workflows' prompts |
-| **Phase 4: Checkpointing + HITL** | `docs/design.md`<br>`docs/jules-prompts/04_checkpointing_hitl.md` | `docs/architecture.md`<br>`docs/json-contracts.md`<br>`docs/alternatives.md` | Other workflows' prompts |
-| **Phase 5: Supervisor** | `docs/architecture.md`<br>`docs/jules-prompts/05_supervisor_multiagent.md` | `docs/design.md`<br>`docs/requirements.md` | Other workflows' prompts |
-| **Phase 6: Observability + Tests** | `docs/testing-strategy.md`<br>`docs/jules-prompts/06_observability_tests.md` | `docs/design.md`<br>`docs/architecture.md` | Other workflows' prompts |
-| **Phase 7: Production Notes** | `docs/jules-prompts/07_production_notes.md`<br>`docs/alternatives.md` | `docs/requirements.md`<br>`docs/architecture.md` | Code base tests and nodes |
+| **Crear un Workflow / Feature Nueva** | 1. Leer [`docs/standards/documentation-standard.md`](standards/documentation-standard.md)<br>2. Crear la carpeta en `docs/workflows/` (si es lógica AI) o `docs/features/` (si es infra/API)<br>3. Escribir `requirements.md` y `design.md` y pedir validación. | 1. [`docs/standards/workflow-coding-standard.md`](standards/workflow-coding-standard.md)<br>2. [`docs/standards/workflow-design.md`](standards/workflow-design.md) | `docs/core/architecture.md`<br>`docs/core/json-contracts.md` |
+| **Modificar un Workflow Existente** | 1. Leer el `README.md` y `design.md` específico del workflow dentro de `docs/workflows/[workflow]/`<br>2. Actualizar esos documentos si el diseño cambia. | 1. [`docs/standards/workflow-coding-standard.md`](standards/workflow-coding-standard.md) | `docs/learning/code-walkthrough.md` |
+| **Integrar API externa o DB nueva** | 1. Diseñar el cambio en el `design.md` de la feature correspondiente en `docs/features/`.<br>2. Asegurar que la lógica viva en `app/adapters/` y la interfaz en `app/ports/`. | 1. [`docs/core/architecture.md`](core/architecture.md)<br>2. [`docs/core/design.md`](core/design.md) | `docs/core/alternatives.md` |
+| **Escribir o arreglar Tests** | 1. Ejecutar tests primero usando `docker compose exec api pytest` | 1. [`docs/standards/testing-strategy.md`](standards/testing-strategy.md) | Ninguna. Mantener el contexto limpio. |
 
 ---
 
-## 3. Mandatory Development Rules (For All Agents)
+## 2. Reglas Globales (No Negociables)
 
-Whenever you generate code for **Ato3000**, you MUST adhere to these global architectural mandates:
+Sin importar la tarea, todo código generado en este repositorio debe cumplir lo siguiente:
 
-* **100% Docker Containerized**: Never write instructions or code that assumes host-level execution (e.g. `venv`, `pip install` on host). All tests and tasks run via `docker-compose exec api pytest` or equivalent container executions.
-* **No SQLite / In-Memory DB Fallbacks**: The *only* database is containerized PostgreSQL. All checkpointers must compile with `PostgresSaver`.
-* **Light Hexagonal Separation**:
-  - `workflows/` nodes must NOT import from `adapters/` or `infrastructure/`. They must use ports/interfaces injected at run-time or via node factories.
-  - `domain/` must be pure Python with zero dependencies on FastAPI, SQLAlchemy, or LangGraph.
-* **No Placeholders**: Never write `# TODO` or `pass` in final implementations. Every file must be complete, importable, and functional.
+1. **Documentación Feature-First**: Nunca empieces a codear una feature nueva sin haber creado primero su `requirements.md`, `design.md` y `task.md` en `docs/features/`.
+2. **Estándar de Nodos**: Todo nodo LLM lleva `@audit_node` y `try/except`. Todo enrutador usa la clave `errors` del estado. (Detallado en `docs/standards/workflow-coding-standard.md`).
+3. **100% Docker**: Nunca ejecutes comandos de Python o `pip` directamente en el host del usuario. Todo ocurre mediante `docker compose exec api ...`.
+4. **Cero LLM en BD**: Los LLM generan output estructurado que luego el sistema valida. Los LLM jamás ejecutan llamadas directas a BD o infraestructura externa.
+5. **No Placeholders**: Nunca dejes un `# TODO` o `pass` en código final. El archivo debe ser completamente funcional.

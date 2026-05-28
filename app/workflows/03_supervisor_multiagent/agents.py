@@ -147,32 +147,35 @@ def make_compliance_agent(audit: AuditLogger):
                 ]
             }
 
-        customer = Customer(**customer_data)
+        try:
+            customer = Customer(**customer_data)
 
-        risk_score = state.get("risk_score", 0)
-        risk_label = state.get("risk_label", "unknown")
+            risk_score = state.get("risk_score", 0)
+            risk_label = state.get("risk_label", "unknown")
 
-        risk = RiskResult(
-            customer_id=customer.customer_id,
-            risk_score=risk_score,
-            risk_label=risk_label,  # type: ignore
-            factors=[],
-            computed_at=datetime.now(UTC),
-        )
+            risk = RiskResult(
+                customer_id=customer.customer_id,
+                risk_score=risk_score,
+                risk_label=risk_label,  # type: ignore
+                factors=[],
+                computed_at=datetime.now(UTC),
+            )
 
-        result = CompliancePolicy.check(customer, risk)
+            result = CompliancePolicy.check(customer, risk)
 
-        out = {
-            "compliance_passed": result.approved,
-            "compliance_blocking_rules": result.blocking_rules,
-            "completed_agents": ["compliance_agent"],
-            "current_agent": "compliance_agent",
-        }
+            out = {
+                "compliance_passed": result.approved,
+                "compliance_blocking_rules": result.blocking_rules,
+                "completed_agents": ["compliance_agent"],
+                "current_agent": "compliance_agent",
+            }
 
-        if risk_score is None or risk_score > 80:
-            out["final_decision"] = "referred"
+            if risk_score is None or risk_score > 80:
+                out["final_decision"] = "referred"
 
-        return out
+            return out
+        except Exception as e:
+            return {"errors": [{"code": "COMPLIANCE_CHECK_ERROR", "message": str(e)}]}
 
     return compliance_agent
 
@@ -193,15 +196,18 @@ def make_summary_agent(llm_gateway: LLMGateway, audit: AuditLogger):
                 else "rejected"
             )
 
-        summary_prompt = f"Summarize the decision '{decision}' for product '{state.get('extracted_product_type')}'. Risk score: {state.get('risk_score')} ({state.get('risk_label')}). Compliance passed: {state.get('compliance_passed')}. Rules: {state.get('compliance_blocking_rules')}. Explanation: {state.get('risk_explanation')}"
-        summary = await llm_gateway.generate_text(summary_prompt)
+        try:
+            summary_prompt = f"Summarize the decision '{decision}' for product '{state.get('extracted_product_type')}'. Risk score: {state.get('risk_score')} ({state.get('risk_label')}). Compliance passed: {state.get('compliance_passed')}. Rules: {state.get('compliance_blocking_rules')}. Explanation: {state.get('risk_explanation')}"
+            summary = await llm_gateway.generate_text(summary_prompt)
 
-        return {
-            "final_summary": summary,
-            "final_decision": decision,
-            "completed_agents": ["summary_agent"],
-            "current_agent": "summary_agent",
-        }
+            return {
+                "final_summary": summary,
+                "final_decision": decision,
+                "completed_agents": ["summary_agent"],
+                "current_agent": "summary_agent",
+            }
+        except Exception as e:
+            return {"errors": [{"code": "SUMMARY_GENERATION_FAILED", "message": str(e)}]}
 
     return summary_agent
 
