@@ -28,13 +28,16 @@ validate_sufficiency        ← mínimo 5 crushes en el historial
   ├── insufficient_data → insufficient_data_message → END
   └── continue
         ↓
-detect_patterns             ← transforma números en señales semánticas
+     (Fan-Out)
+     ├── analyze_emotional_pulse     ← LLM node: analiza el pulso emocional
+     ├── analyze_attraction_dna      ← LLM node: analiza rasgos de atracción y ADN
+     ├── analyze_conversion_funnel   ← LLM node: analiza win rates y conversión
+     ├── analyze_bonding_dynamics    ← LLM node: analiza compromisos y duraciones
+     └── analyze_personal_evolution  ← LLM node: analiza cambios en el tiempo
+        ↓ (Fan-In)
+  synthesize_report         ← LLM node: genera la narrativa final
         ↓
-rank_signals                ← ordena señales por relevancia e impacto
-        ↓
-generate_holistic_insight   ← LLM Call #1: narrativa de dos párrafos
-        ↓
-validate_message            ← determinista + LLM evaluador (si pasa el filtro)
+  validate_message          ← determinista + LLM evaluador (si pasa el filtro)
         ↓ [conditional]
   ├── finalize → finalize_insight → END
   ├── rewrite  → rewrite_insight → validate_message (max 3 llamadas LLM total)
@@ -49,9 +52,12 @@ validate_message            ← determinista + LLM evaluador (si pasa el filtro)
 |---|---|---|---|
 | `sanitize_input` | `nodes.py` | Determinista | Limpia el JSON, elimina PII |
 | `validate_sufficiency` | `nodes.py` | Determinista | Verifica que hay >= 5 crushes |
-| `detect_patterns` | `nodes.py` | Determinista | Extrae señales estructuradas del dataset |
-| `rank_signals` | `nodes.py` | Determinista | Ordena señales por relevancia |
-| `generate_holistic_insight` | `agents.py` | LLM | Genera los dos párrafos |
+| `analyze_emotional_pulse` | `agents.py` | LLM | Analiza la evolución de la satisfacción y perfiles emocionales |
+| `analyze_attraction_dna` | `agents.py` | LLM | Analiza patrones de atracción, rasgos físicos y perfiles de insight |
+| `analyze_conversion_funnel` | `agents.py` | LLM | Analiza el embudo de conversión, reveses y win rate |
+| `analyze_bonding_dynamics` | `agents.py` | LLM | Analiza estabilidad, tipos de compromiso y velocidad de progresión |
+| `analyze_personal_evolution` | `agents.py` | LLM | Analiza cambios estacionales, evolución de gustos y patrones a largo plazo |
+| `synthesize_report` | `agents.py` | LLM | LLM: narrativa integrada |
 | `validate_message` | `agents.py` | Determinista + LLM | Valida tono y seguridad |
 | `rewrite_insight` | `agents.py` | LLM | Reescribe si hay errores |
 | `finalize_insight` | `nodes.py` | Determinista | Promueve el draft como output final |

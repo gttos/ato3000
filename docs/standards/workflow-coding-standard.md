@@ -367,3 +367,29 @@ Antes de considerar un workflow terminado, verificar:
 - [ ] **Registry:** el nuevo `workflow_type` está registrado en `WorkflowRegistry`.
 - [ ] **Postman:** hay al menos un ejemplo de request para cada caso de uso principal.
 - [ ] **README:** la carpeta del workflow tiene un `README.md` con la descripción del grafo.
+
+## Manejo de Errores y Logging
+
+> [!CAUTION]
+> **NUNCA DEBES** devolver excepciones crudas (`str(e)`) como parte del estado de un nodo. Esto expone la aplicación a fugas de datos (PII, tokens, SQL).
+> 
+> Lee el [Estándar de Logging y PII](./logging-and-pii-standard.md) para más detalles.
+
+Todo nodo debe atrapar excepciones genéricas y sanitizarlas usando `sanitize_error_message`:
+
+```python
+from app.infrastructure.log_sanitizer import sanitize_error_message
+import structlog
+
+logger = structlog.get_logger("workflow_nodes")
+
+def make_my_node(...):
+    @audit_node("my_node", audit)
+    async def my_node(state):
+        try:
+            # ...
+        except Exception as e:
+            logger.exception("node_failed", node="my_node")
+            return {"errors": [{"node": "my_node", "error": sanitize_error_message(e)}]}
+    return my_node
+```

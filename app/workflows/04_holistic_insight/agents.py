@@ -11,10 +11,16 @@ from app.observability.audit import AuditLogger, audit_node
 from app.ports.llm import LLMGateway
 
 from .prompts import (
+    ANALYZE_EMOTIONAL_PULSE_PROMPT,
+    ANALYZE_ATTRACTION_DNA_PROMPT,
+    ANALYZE_CONVERSION_FUNNEL_PROMPT,
+    ANALYZE_BONDING_DYNAMICS_PROMPT,
+    ANALYZE_PERSONAL_EVOLUTION_PROMPT,
     EVALUATE_SYSTEM_PROMPT,
     FORBIDDEN_PHRASES,
-    GENERATE_SYSTEM_PROMPT,
     REWRITE_SYSTEM_PROMPT,
+    SYNTHESIZE_SYSTEM_PROMPT,
+    AnalyzerOutput,
     HolisticInsightOutput,
     InsightEvaluationOutput,
     RewrittenInsightOutput,
@@ -22,29 +28,111 @@ from .prompts import (
 from .state import HolisticInsightState
 
 
-# ─── Nodo de Generación (LLM Call #1) ────────────────────────────────────────
+# ─── Nodos Analizadores Parciales (Map) ──────────────────────────────────────
 
-def make_generate_holistic_insight_node(llm_gateway: LLMGateway, audit: AuditLogger):
-    """LLM node: genera la narrativa de dos párrafos cruzando todas las señales."""
+def _make_analyzer_node(name: str, prompt_template: str, cluster_key: str, llm_gateway: LLMGateway, audit: AuditLogger):
+    """Factory builder for partial analyzer nodes."""
+    @audit_node(name, audit)
+    async def analyzer_node(state: HolisticInsightState) -> dict:
+        data = state.get("sanitized_data", {})
+        clusters = data.get("clusters", {})
+        context_data = clusters.get(cluster_key, {})
+        
+        user_prompt = json.dumps(
+            {
+                "task": f"Extract a short insight paragraph from the '{cluster_key}' cluster data.",
+                "data": context_data
+            },
+            ensure_ascii=False,
+        )
 
-    @audit_node("generate_holistic_insight", audit)
-    async def generate_holistic_insight_node(state: HolisticInsightState) -> dict:
-        signals = state.get("detected_signals")
-        if not signals:
-            return {"errors": [{"code": "MISSING_SIGNALS", "message": "No detected signals available for generation."}]}
+        try:
+            result: AnalyzerOutput = await llm_gateway.structured_output(
+                prompt=f"{prompt_template}\n\n{user_prompt}",
+                schema=AnalyzerOutput,
+            )
 
-        ranked_keys = state.get("ranked_signal_keys", [])
+            return {
+                "partial_analyses": [result.insight_fragment],
+                "llm_calls": 1,
+            }
+        except Exception as e:
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node=name)
+            return {"errors": [{"code": f"{name.upper()}_FAILED", "message": sanitize_error_message(e)}]}
+
+    return analyzer_node
+
+
+def make_analyze_emotional_pulse_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    return _make_analyzer_node(
+        "analyze_emotional_pulse", 
+        ANALYZE_EMOTIONAL_PULSE_PROMPT, 
+        "emotionalPulse", 
+        llm_gateway, 
+        audit
+    )
+
+def make_analyze_attraction_dna_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    return _make_analyzer_node(
+        "analyze_attraction_dna", 
+        ANALYZE_ATTRACTION_DNA_PROMPT, 
+        "attractionDna", 
+        llm_gateway, 
+        audit
+    )
+
+def make_analyze_conversion_funnel_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    return _make_analyzer_node(
+        "analyze_conversion_funnel", 
+        ANALYZE_CONVERSION_FUNNEL_PROMPT, 
+        "conversionFunnel", 
+        llm_gateway, 
+        audit
+    )
+
+def make_analyze_bonding_dynamics_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    return _make_analyzer_node(
+        "analyze_bonding_dynamics", 
+        ANALYZE_BONDING_DYNAMICS_PROMPT, 
+        "bondingDynamics", 
+        llm_gateway, 
+        audit
+    )
+
+def make_analyze_personal_evolution_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    return _make_analyzer_node(
+        "analyze_personal_evolution", 
+        ANALYZE_PERSONAL_EVOLUTION_PROMPT, 
+        "personalEvolution", 
+        llm_gateway, 
+        audit
+    )
+
+
+# ─── Nodo de Síntesis (Reduce) ────────────────────────────────────────────────
+
+def make_synthesize_report_node(llm_gateway: LLMGateway, audit: AuditLogger):
+    """LLM node: genera la narrativa de dos párrafos cruzando todas las parciales."""
+
+    @audit_node("synthesize_report", audit)
+    async def synthesize_report_node(state: HolisticInsightState) -> dict:
+        partial_analyses = state.get("partial_analyses", [])
+        if not partial_analyses:
+            return {"errors": [{"code": "MISSING_ANALYSES", "message": "No partial analyses available to synthesize."}]}
+
         generation_options = state.get("generation_options", {})
 
         user_prompt = json.dumps(
             {
-                "task": "Generate a two-paragraph holistic reflective insight about the user's romantic patterns.",
-                "signals": signals,
-                "priority_signals": ranked_keys,
+                "task": "Synthesize the provided insight fragments into a comprehensive, detailed markdown report.",
+                "fragments": partial_analyses,
                 "output_rules": {
                     "language": generation_options.get("language", "es"),
                     "tone": generation_options.get("tone", "reflective_formal"),
-                    "max_chars_per_paragraph": generation_options.get("max_chars_per_paragraph", 220),
+                    "format": "markdown",
                     "allow_questions": generation_options.get("allow_questions", True),
                     "avoid_diagnosis": True,
                     "avoid_direct_orders": True,
@@ -55,23 +143,24 @@ def make_generate_holistic_insight_node(llm_gateway: LLMGateway, audit: AuditLog
 
         try:
             result: HolisticInsightOutput = await llm_gateway.structured_output(
-                prompt=f"{GENERATE_SYSTEM_PROMPT}\n\n{user_prompt}",
+                prompt=f"{SYNTHESIZE_SYSTEM_PROMPT}\n\n{user_prompt}",
                 schema=HolisticInsightOutput,
             )
 
-            draft = f"{result.paragraph_one}\n\n{result.paragraph_two}"
+            draft = result.full_report
 
             return {
                 "message_draft": draft,
-                "key_patterns_referenced": result.key_patterns_referenced,
-                "llm_calls": state.get("llm_calls", 0) + 1,
-                "completed_agents": ["generate_holistic_insight"],
-                "current_agent": "generate_holistic_insight",
+                "llm_calls": 1,
             }
         except Exception as e:
-            return {"errors": [{"code": "INSIGHT_GENERATION_FAILED", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="synthesize_report")
+            return {"errors": [{"code": "SYNTHESIS_FAILED", "message": sanitize_error_message(e)}]}
 
-    return generate_holistic_insight_node
+    return synthesize_report_node
 
 
 # ─── Nodo de Validación (determinista + LLM Call #2 condicional) ──────────────
@@ -98,9 +187,6 @@ def make_validate_message_node(llm_gateway: LLMGateway, audit: AuditLogger):
             if phrase.lower() in draft.lower():
                 deterministic_errors.append(f"forbidden_phrase:{phrase}")
 
-        if len(draft) > max_total_length:
-            deterministic_errors.append(f"message_too_long:{len(draft)}_chars")
-
         if not draft.strip():
             deterministic_errors.append("empty_message")
 
@@ -110,8 +196,6 @@ def make_validate_message_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 "validation_passed": False,
                 "validation_errors": deterministic_errors,
                 "risk_level": "medium",
-                "completed_agents": ["validate_message"],
-                "current_agent": "validate_message",
             }
 
         # ── Capa 2: LLM Evaluador (solo si la capa 1 pasó) ───────────────────
@@ -126,8 +210,6 @@ def make_validate_message_node(llm_gateway: LLMGateway, audit: AuditLogger):
                     "no_sensitive_inference": safety_options.get("avoid_sensitive_inference", True),
                     "no_third_party_claims": True,
                     "reflective_tone": True,
-                    "two_paragraphs": True,
-                    "max_total_length": max_total_length,
                 },
             },
             ensure_ascii=False,
@@ -145,9 +227,7 @@ def make_validate_message_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 "validation_passed": evaluation.passed,
                 "validation_errors": all_errors,
                 "risk_level": evaluation.risk_level,
-                "llm_calls": state.get("llm_calls", 0) + 1,
-                "completed_agents": ["validate_message"],
-                "current_agent": "validate_message",
+                "llm_calls": 1,
             }
         except Exception as e:
             # Si el evaluador falla, consideramos el borrador como válido
@@ -156,9 +236,7 @@ def make_validate_message_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 "validation_passed": True,
                 "validation_errors": [],
                 "risk_level": "low",
-                "llm_calls": state.get("llm_calls", 0) + 1,
-                "completed_agents": ["validate_message"],
-                "current_agent": "validate_message",
+                "llm_calls": 1,
             }
 
     return validate_message_node
@@ -181,7 +259,7 @@ def make_rewrite_insight_node(llm_gateway: LLMGateway, audit: AuditLogger):
             {
                 "original_message": draft,
                 "validation_errors": validation_errors,
-                "instructions": "Rewrite fixing the listed errors. Keep two paragraphs. Keep reflective tone.",
+                "instructions": "Rewrite fixing the listed errors. Keep the detailed markdown structure. Keep reflective tone.",
             },
             ensure_ascii=False,
         )
@@ -192,15 +270,18 @@ def make_rewrite_insight_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 schema=RewrittenInsightOutput,
             )
 
-            new_draft = f"{result.paragraph_one}\n\n{result.paragraph_two}"
+            new_draft = result.full_report
 
             return {
                 "message_draft": new_draft,
-                "llm_calls": state.get("llm_calls", 0) + 1,
-                "completed_agents": ["rewrite_insight"],
-                "current_agent": "rewrite_insight",
+                "validation_errors": [],
+                "llm_calls": 1,
             }
         except Exception as e:
-            return {"errors": [{"code": "REWRITE_FAILED", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="rewrite_insight")
+            return {"errors": [{"code": "REWRITE_FAILED", "message": sanitize_error_message(e)}]}
 
     return rewrite_insight_node

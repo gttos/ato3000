@@ -162,20 +162,23 @@ class WorkflowRunner:
 
         except Exception as e:
             # Handle unhandled graph exceptions
-            import traceback
+            import structlog
+            from app.infrastructure.log_sanitizer import safe_error_metadata
+            
+            logger = structlog.get_logger("workflow_runner")
+            logger.exception("workflow_execution_failed", run_id=run_id, workflow_type=command.workflow_type)
 
-            traceback.print_exc()
             updated_model = await self.repository.update(
                 run_id=run_id,
                 status="failed",
-                errors=[{"error": str(e)}],
+                errors=[safe_error_metadata(e)],
             )
             await self.audit_logger.log_event(
                 run_id=run_id,
                 correlation_id=correlation_id,
                 workflow_type=command.workflow_type,
                 event_type="workflow.run.failed",
-                metadata={"error": str(e)},
+                metadata=safe_error_metadata(e),
             )
             return WorkflowRunResponse(
                 run_id=updated_model.run_id,
@@ -255,17 +258,23 @@ class WorkflowRunner:
                 errors=updated_model.errors,
             )
         except Exception as e:
+            import structlog
+            from app.infrastructure.log_sanitizer import safe_error_metadata
+            
+            logger = structlog.get_logger("workflow_runner")
+            logger.exception("workflow_resume_failed", run_id=run_id)
+
             updated_model = await self.repository.update(
                 run_id=run_id,
                 status="failed",
-                errors=[{"error": str(e)}],
+                errors=[safe_error_metadata(e)],
             )
             await self.audit_logger.log_event(
                 run_id=run_id,
                 correlation_id=model.correlation_id,
                 workflow_type=model.workflow_type,
                 event_type="workflow.run.failed",
-                metadata={"error": str(e)},
+                metadata=safe_error_metadata(e),
             )
             return WorkflowRunResponse(
                 run_id=updated_model.run_id,

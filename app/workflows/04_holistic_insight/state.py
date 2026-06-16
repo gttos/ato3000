@@ -14,7 +14,7 @@ class HolisticInsightState(BaseWorkflowState):
     """
 
     # ─── Input desde MDL ────────────────────────────────────────────────────
-    raw_statistics: dict[str, Any]  # El JSON completo del /api/statistics/overview
+    raw_statistics: dict[str, Any]  # El JSON completo de /api/statistics/ai-payload
 
     # Opciones de generación enviadas por el cliente
     generation_options: dict[str, Any]  # language, tone, max_length, allow_questions
@@ -24,9 +24,8 @@ class HolisticInsightState(BaseWorkflowState):
     sanitized_data: dict[str, Any] | None        # JSON limpio: solo lo que el LLM necesita
     has_sufficient_data: bool                    # False si hay < 5 crushes totales
 
-    # Señales estructuradas extraídas del dataset
-    detected_signals: dict[str, Any] | None      # {activity, conversion, satisfaction, ...}
-    ranked_signal_keys: list[str] | None          # señales ordenadas por relevancia
+    # Resultados de los analizadores paralelos (Fan-Out/Fan-In)
+    partial_analyses: Annotated[list[str], operator.add]
 
     # ─── Generación y validación ─────────────────────────────────────────────
     message_draft: str | None                    # borrador del LLM (dos párrafos)
@@ -34,7 +33,7 @@ class HolisticInsightState(BaseWorkflowState):
 
     validation_errors: Annotated[list[str], operator.add]  # acumula errores entre reintentos
     validation_passed: bool
-    llm_calls: int                               # contador para limitar el loop de reintentos
+    llm_calls: Annotated[int, operator.add]      # contador para limitar el loop de reintentos
 
     # ─── Output final ────────────────────────────────────────────────────────
     final_insight: str | None                    # el texto final (dos párrafos) listo para persitir

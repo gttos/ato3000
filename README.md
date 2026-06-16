@@ -36,10 +36,9 @@ Consulta [`docs/architecture.md`](docs/architecture.md) para acceder al diagrama
 
 | Caso de Uso | Enfoque Principal | Patrones Clave |
 |---|---|---|
-| [`01_basic_stateful`](app/workflows/01_basic_stateful/README.md) | Fundamentos de LangGraph | StateGraph, estados tipados y enrutamiento condicional |
-| [`02_tools_and_lambdas`](app/workflows/02_tools_and_lambdas/README.md) | Integraciones reales | Herramientas, Lambda falsa, políticas, HITL y auditoría |
-| [`03_supervisor_multiagent`](app/workflows/03_supervisor_multiagent/README.md) | Orquestación multi-agente | Patrón Supervisor, subagentes y límites de LLM vs lógica determinista |
-| [`04_holistic_insight`](app/workflows/04_holistic_insight/README.md) | Análisis holístico de perfil | Detección de señales cruzadas, generación reflexiva LLM y validación de tono |
+| [`01_basic_stateful`](docs/workflows/0001-basic-stateful/) | Fundamentos de LangGraph | StateGraph, estados tipados y enrutamiento condicional |
+| [`03_supervisor_multiagent`](docs/workflows/0003-supervisor-multiagent/) | Orquestación multi-agente | Patrón Supervisor, subagentes y límites de LLM vs lógica determinista |
+| [`04_holistic_insight`](docs/workflows/0004-holistic-insight/) | Análisis holístico de perfil | Detección de señales cruzadas, generación reflexiva LLM y validación de tono |
 
 ---
 
@@ -178,22 +177,35 @@ docker compose exec api pytest tests/ --cov=app --cov-report=html
 
 ## Índice de Documentación
 
+### 🏛 Arquitectura Core
 | Documento | Descripción |
 |---|---|
 | [`docs/core/architecture.md`](docs/core/architecture.md) | Capas de software, responsabilidades y reglas de dependencias |
 | [`docs/core/design.md`](docs/core/design.md) | Modelos principales, firmas de interfaces y ciclos de vida de workflows |
 | [`docs/core/alternatives.md`](docs/core/alternatives.md) | Decisiones arquitectónicas estructuradas y ventajas/desventajas evaluadas |
 | [`docs/core/json-contracts.md`](docs/core/json-contracts.md) | Contratos JSON detallados para la API y eventos internos |
-| [`docs/standards/workflow-coding-standard.md`](docs/standards/workflow-coding-standard.md) | ⭐ **Estándar obligatorio de código para todo workflow nuevo** (auditoría, errores, patrones) |
-| [`docs/standards/workflow-design.md`](docs/standards/workflow-design.md) | Guía de 12 pasos para diseñar e implementar un nuevo workflow desde cero |
-| [`docs/standards/testing-strategy.md`](docs/standards/testing-strategy.md) | Filosofía e inventario detallado de pruebas unitarias, integración y E2E |
-| [`docs/standards/documentation-standard.md`](docs/standards/documentation-standard.md) | ⭐ **Estándar de documentación obligatoria (Requirements, Design, Task)** |
-| [`docs/learning/study-guide.md`](docs/learning/study-guide.md) | Guía de estudio general para repasar el proyecto y arquitectura de LangGraph |
-| [`docs/learning/code-walkthrough.md`](docs/learning/code-walkthrough.md) | Explicación profunda de código (lifecycle y agentes) detrás de los flujos |
+
+### 📏 Estándares (Lectura Obligatoria para Devs/IA)
+| Documento | Descripción |
+|---|---|
+| [`docs/standards/workflow-coding-standard.md`](docs/standards/workflow-coding-standard.md) | ⭐ **Estándar de código para workflows** (auditoría, errores, patrones) |
+| [`docs/standards/documentation-standard.md`](docs/standards/documentation-standard.md) | ⭐ **Estándar de documentación** (Requirements, Design, Task) |
+| [`docs/standards/workflow-design.md`](docs/standards/workflow-design.md) | Guía de 12 pasos para diseñar e implementar un nuevo workflow |
+| [`docs/standards/testing-strategy.md`](docs/standards/testing-strategy.md) | Filosofía e inventario de pruebas unitarias, integración y E2E |
+
+### 📚 Aprendizaje
+| Documento | Descripción |
+|---|---|
+| [`docs/learning/study-guide.md`](docs/learning/study-guide.md) | Guía de estudio general para repasar la arquitectura de LangGraph |
+| [`docs/learning/code-walkthrough.md`](docs/learning/code-walkthrough.md) | Explicación profunda de código (lifecycle y agentes) |
 | [`docs/learning/interview-prep.md`](docs/learning/interview-prep.md) | Cuestionario detallado de preparación para entrevistas técnicas |
 | [`docs/learning/production-notes.md`](docs/learning/production-notes.md) | Limitaciones del lab y arquitectura detallada para la migración a AWS |
-| [`docs/features/`](docs/features/) | Tareas e implementaciones de Infraestructura/API |
-| [`docs/workflows/`](docs/workflows/) | Tareas e implementaciones de Grafos y Agentes |
+
+### 🛠 Workflows y Features
+| Carpeta | Descripción |
+|---|---|
+| [`docs/workflows/`](docs/workflows/) | Documentación de diseño (Requirements, Design) de todos los Agentes |
+| [`docs/features/`](docs/features/) | Tareas e implementaciones base de Infraestructura y API |
 
 ---
 
@@ -230,18 +242,7 @@ Antes de codear, revisá el workflow más complejo para ver cómo se aplican los
 
 ---
 
-## Fases de Implementación
 
-| Fase | Estado | Enfoque Principal |
-|---|---|---|
-| 0 — Esqueleto | ✅ | Estructura base del monorepo, configuración de Pydantic y Docker Compose |
-| 1 — Workflow Básico | ✅ | Fundamentos de StateGraph de LangGraph, runner síncrono y API HTTP |
-| 2 — Herramientas + DB + Lambda | ✅ | Puertos, adaptadores (PostgreSQL), políticas de negocio y registro de auditoría |
-| 3 — Cola + Worker | ✅ | Desacoplamiento de procesos asíncronos y bucle de worker |
-| 4 — Checkpointing + HITL | ✅ | Pausas con interrupción condicional de LangGraph y reanudación vía API |
-| 5 — Supervisor | ✅ | Orquestación multi-agente con supervisor de transiciones y subagentes |
-| 6 — Observabilidad + Tests | ✅ | Decoradores e instrumentación global con cobertura global de código ≥ 80% |
-| 7 — Notas de Producción | ✅ | Documentación reflexiva, migración a AWS, diseño de workflows y checklist de entrevistas |
 
 ---
 
@@ -256,7 +257,7 @@ Antes de codear, revisá el workflow más complejo para ver cómo se aplican los
 
 Consulta [`docs/core/alternatives.md`](docs/core/alternatives.md) para examinar el registro de decisiones técnicas completo.
 
-### Running the Worker (Phase 3+)
+### Running the Async Worker
 
 To process queued workflow runs asynchronously, start the standalone worker:
 ```bash

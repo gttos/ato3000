@@ -37,7 +37,11 @@ def make_document_agent(llm_gateway: LLMGateway, audit: AuditLogger):
                 "current_agent": "document_agent",
             }
         except Exception as e:
-            return {"errors": [{"code": "LLM_EXTRACTION_FAILED", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="document_agent")
+            return {"errors": [{"code": "LLM_EXTRACTION_FAILED", "message": sanitize_error_message(e)}]}
 
     return document_agent
 
@@ -62,7 +66,7 @@ def make_load_customer_node(customer_repo: CustomerRepository, audit: AuditLogge
                 "errors": [
                     {
                         "code": "CUSTOMER_NOT_FOUND",
-                        "message": f"Customer {customer_id} not found",
+                        "message": "Customer not found",
                     }
                 ]
             }
@@ -106,7 +110,7 @@ def make_risk_agent(
             risk_result = risk_service.calculate(customer)
 
             # Optional: LLM explains the risk factors
-            explanation_prompt = f"Explain the risk factors for customer {customer.name}. Score: {risk_result.risk_score}, factors: {risk_result.factors}"
+            explanation_prompt = f"Explain the risk factors for this customer. Score: {risk_result.risk_score}, factors: {risk_result.factors}"
             explanation = await llm_gateway.generate_text(explanation_prompt)
 
             return {
@@ -126,7 +130,11 @@ def make_risk_agent(
                         }
                     ]
                 }
-            return {"errors": [{"code": "RISK_SERVICE_ERROR", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="risk_agent")
+            return {"errors": [{"code": "RISK_SERVICE_ERROR", "message": sanitize_error_message(e)}]}
 
     return risk_agent
 
@@ -175,7 +183,11 @@ def make_compliance_agent(audit: AuditLogger):
 
             return out
         except Exception as e:
-            return {"errors": [{"code": "COMPLIANCE_CHECK_ERROR", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="compliance_agent")
+            return {"errors": [{"code": "COMPLIANCE_CHECK_ERROR", "message": sanitize_error_message(e)}]}
 
     return compliance_agent
 
@@ -207,7 +219,11 @@ def make_summary_agent(llm_gateway: LLMGateway, audit: AuditLogger):
                 "current_agent": "summary_agent",
             }
         except Exception as e:
-            return {"errors": [{"code": "SUMMARY_GENERATION_FAILED", "message": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="summary_agent")
+            return {"errors": [{"code": "SUMMARY_GENERATION_FAILED", "message": sanitize_error_message(e)}]}
 
     return summary_agent
 

@@ -59,9 +59,12 @@ class WorkflowRunRepository:
         return await self.session.get(WorkflowRunModel, run_id)
 
 
+import asyncio
+
 class DatabaseAuditLogger(AuditLogger):
     def __init__(self, session: AsyncSession):
         self.session = session
+        self._lock = asyncio.Lock()
 
     async def log_event(
         self,
@@ -85,9 +88,10 @@ class DatabaseAuditLogger(AuditLogger):
             duration_ms=duration_ms,
             metadata_=metadata or {},
         )
-        self.session.add(event)
-        # Flush to ensure it's written inside the transaction
-        await self.session.flush()
+        async with self._lock:
+            self.session.add(event)
+            # Flush to ensure it's written inside the transaction
+            await self.session.flush()
 
     async def list_by_run(self, run_id: str) -> list[WorkflowEventModel]:
         from sqlalchemy import select
