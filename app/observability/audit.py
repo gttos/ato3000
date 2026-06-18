@@ -47,8 +47,13 @@ def audit_node(node_name: str, audit_logger: AuditLogger):
 
                 metadata = {}
                 if isinstance(result, dict):
-                    # We want to capture some interesting domain metadata dynamically if present.
-                    for key in ["intent", "confidence", "entities", "validation_result", "product_type", "amount", "customer_id", "risk_score", "risk_label", "compliance_passed", "blocking_rules", "decision", "extracted_product_type", "extracted_amount", "extracted_customer_id", "document_confidence"]:
+                    # We only capture safe metadata fields strictly whitelisted to prevent PII leaks
+                    SAFE_AUDIT_KEYS = {
+                        "intent", "confidence", "validation_result", "product_type",
+                        "risk_score", "risk_label", "compliance_passed", "decision",
+                        "document_confidence", "routing_signal"
+                    }
+                    for key in SAFE_AUDIT_KEYS:
                          if key in result:
                              metadata[key] = result[key]
 
@@ -65,6 +70,7 @@ def audit_node(node_name: str, audit_logger: AuditLogger):
                 return result
 
             except Exception as exc:
+                from app.infrastructure.log_sanitizer import safe_error_metadata
                 duration_ms = (time.perf_counter_ns() - start_ns) // 1_000_000
                 await audit_logger.log_event(
                     event_type=WorkflowEventType.NODE_FAILED,
@@ -74,7 +80,7 @@ def audit_node(node_name: str, audit_logger: AuditLogger):
                     node=node_name,
                     status="failure",
                     duration_ms=duration_ms,
-                    metadata={"error": str(exc)},
+                    metadata=safe_error_metadata(exc),
                 )
                 raise
 
@@ -109,7 +115,10 @@ def track_tool_call(tool_name: str):
                 )
                 return result
             except Exception as exc:
+                from app.infrastructure.log_sanitizer import safe_error_metadata
                 duration_ms = (time.perf_counter_ns() - start_ns) // 1_000_000
+                safe_meta = safe_error_metadata(exc)
+                safe_meta["tool"] = tool_name
                 await audit_logger.log_event(
                     event_type=WorkflowEventType.TOOL_CALLED,
                     run_id="unknown",
@@ -118,7 +127,7 @@ def track_tool_call(tool_name: str):
                     node=None,
                     status="failure",
                     duration_ms=duration_ms,
-                    metadata={"tool": tool_name, "error": str(exc)},
+                    metadata=safe_meta,
                 )
                 raise
 

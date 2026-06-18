@@ -1,0 +1,194 @@
+{
+	"info": {
+		"_postman_id": "a9a3b6f5-0941-4775-9273-0fb66f3fb8d1",
+		"name": "Ato3000 - Workflows Lab",
+		"description": "Colección de pruebas para el laboratorio de Workflows Agénticos (Ato3000). Permite probar el flujo completo de creación, consulta y reanudación de un workflow run.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/health",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"health"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. Crear Workflow Run",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.run_id) {",
+							"    pm.collectionVariables.set(\"run_id\", jsonData.run_id);",
+							"    console.log(\"Run ID guardado: \" + jsonData.run_id);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"workflow_type\": \"tools_and_lambdas\",\n  \"input\": {\n    \"customer_id\": \"C001\",\n    \"message\": \"Necesito revisar si puedo ampliar mi línea de crédito\"\n  },\n  \"metadata\": {\n    \"source\": \"postman\",\n    \"requested_by\": \"user_456\"\n  }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/workflow-runs",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"workflow-runs"
+					]
+				},
+				"description": "Crea una nueva ejecución de workflow. El script de pruebas guardará automáticamente el `run_id` devuelto para usarlo en las siguientes peticiones."
+			},
+			"response": []
+		},
+		{
+			"name": "3. Consultar Estado del Workflow Run",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/workflow-runs/{{run_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"workflow-runs",
+						"{{run_id}}"
+					]
+				},
+				"description": "Consulta el estado actual de la ejecución. Puede devolver estados como 'queued', 'running', 'completed', 'failed' o 'waiting_for_human_review'."
+			},
+			"response": []
+		},
+		{
+			"name": "4. Consultar Eventos (Auditoría)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/workflow-runs/{{run_id}}/events",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"workflow-runs",
+						"{{run_id}}",
+						"events"
+					]
+				},
+				"description": "Obtiene la lista completa de eventos y transiciones de estado por las que ha pasado el workflow (Registro de auditoría)."
+			},
+			"response": []
+		},
+		{
+			"name": "5. Reanudar Workflow (HITL)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"approved\": true,\n  \"reviewer_id\": \"analyst_1\",\n  \"notes\": \"Aprobado tras revisión de documentos\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/workflow-runs/{{run_id}}/resume",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"workflow-runs",
+						"{{run_id}}",
+						"resume"
+					]
+				},
+				"description": "Reanuda un workflow que se encuentra en estado 'waiting_for_human_review' (Human in the loop). Acepta o rechaza la operación."
+			},
+			"response": []
+		},
+		{
+			"name": "6. Flow 04 — Holistic Profile Insight (MDL Stats)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.run_id) {",
+							"    pm.collectionVariables.set(\"run_id\", jsonData.run_id);",
+							"    console.log(\"Run ID guardado: \" + jsonData.run_id);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"workflow_type\": \"holistic_insight\",\n  \"input\": {\n    \"raw_statistics\": {\n      \"data\": {\n        \"history\": {\n          \"totalCrushes\": 179,\n          \"totalRelationships\": 287,\n          \"totalExperiences\": 89\n        },\n        \"currentState\": [\n          { \"stateId\": 1, \"stateCode\": \"PROSPECT\", \"count\": 2 },\n          { \"stateId\": 2, \"stateCode\": \"FLIRT\", \"count\": 99 },\n          { \"stateId\": 3, \"stateCode\": \"ONE_NIGHT_STAND\", \"count\": 2 },\n          { \"stateId\": 4, \"stateCode\": \"FWB\", \"count\": 3 },\n          { \"stateId\": 5, \"stateCode\": \"RELATIONSHIP\", \"count\": 5 },\n          { \"stateId\": 6, \"stateCode\": \"REJECTED\", \"count\": 6 },\n          { \"stateId\": 7, \"stateCode\": \"MISSED\", \"count\": 46 },\n          { \"stateId\": 8, \"stateCode\": \"ENDED\", \"count\": 16 }\n        ],\n        \"summaryCards\": {\n          \"winRate\": {\n            \"status\": \"available\",\n            \"value\": 3.31,\n            \"confidence\": { \"level\": \"high\", \"usedCount\": 168, \"eligibleCount\": 179, \"coveragePercentage\": 93.9 },\n            \"comparison\": { \"currentValue\": 3.31, \"previousValue\": 5, \"absoluteDifference\": -1.69, \"percentageChange\": -33.8, \"comparable\": true, \"trendDirection\": \"down\", \"changeStrength\": \"strong\", \"representativeness\": \"high\" }\n          },\n          \"averageSatisfaction\": {\n            \"status\": \"available\",\n            \"value\": 3.81,\n            \"confidence\": { \"level\": \"high\", \"usedCount\": 89, \"eligibleCount\": 89, \"coveragePercentage\": 100 },\n            \"comparison\": { \"currentValue\": 3.81, \"previousValue\": 3.76, \"absoluteDifference\": 0.05, \"percentageChange\": 1.33, \"comparable\": true, \"trendDirection\": \"up\", \"changeStrength\": \"mild\", \"representativeness\": \"high\" }\n          }\n        },\n        \"satisfaction\": {\n          \"status\": \"available\",\n          \"value\": {\n            \"average\": 3.81,\n            \"currentVsPast\": { \"currentPeriodAverageSatisfaction\": 4.4, \"pastPeriodAverageSatisfaction\": 3.76, \"difference\": 0.64 }\n          },\n          \"comparison\": { \"currentValue\": 3.81, \"previousValue\": 3.76, \"trendDirection\": \"up\", \"changeStrength\": \"mild\" }\n        },\n        \"conversion\": {\n          \"winRate\": { \"status\": \"available\", \"value\": 3.31, \"comparison\": { \"trendDirection\": \"down\", \"changeStrength\": \"strong\" } },\n          \"rejectionRate\": { \"status\": \"available\", \"value\": 21.23 }\n        },\n        \"time\": {\n          \"timeToWin\": { \"status\": \"available\", \"value\": 11.33, \"comparison\": { \"trendDirection\": null } },\n          \"averageTimeInFlirt\": { \"status\": \"available\", \"value\": 10.85, \"comparison\": { \"currentValue\": 10.85, \"previousValue\": 5.5, \"trendDirection\": \"up\", \"changeStrength\": \"strong\" } }\n        },\n        \"activity\": {\n          \"status\": \"available\",\n          \"value\": {\n            \"windows\": [\n              { \"windowDays\": 30, \"newCrushes\": 0, \"newExperiences\": 0, \"averageSatisfaction\": 0 },\n              { \"windowDays\": 60, \"newCrushes\": 0, \"newExperiences\": 0, \"averageSatisfaction\": 0 },\n              { \"windowDays\": 90, \"newCrushes\": 5, \"newExperiences\": 9, \"averageSatisfaction\": 3.89 }\n            ],\n            \"crushTrend\": \"stable\",\n            \"experienceTrend\": \"stable\"\n          },\n          \"confidence\": { \"level\": \"medium\", \"usedCount\": 13, \"eligibleCount\": 179, \"coveragePercentage\": 7.3 }\n        },\n        \"topCountries\": {\n          \"status\": \"available\",\n          \"value\": {\n            \"totalCrushes\": 179,\n            \"nationalityBreakdown\": [\n              { \"name\": \"Spain\", \"count\": 57, \"percentage\": 31 },\n              { \"name\": \"Argentina\", \"count\": 32, \"percentage\": 17 },\n              { \"name\": \"Colombia\", \"count\": 19, \"percentage\": 10 }\n            ]\n          }\n        },\n        \"zodiac\": {\n          \"status\": \"available\",\n          \"value\": {\n            \"zodiacId\": [\n              { \"id\": 1, \"count\": 7, \"percentage\": 14 },\n              { \"id\": 4, \"count\": 6, \"percentage\": 12 },\n              { \"id\": 5, \"count\": 6, \"percentage\": 12 }\n            ]\n          },\n          \"confidence\": { \"level\": \"medium\", \"usedCount\": 49, \"eligibleCount\": 179, \"coveragePercentage\": 27.4 }\n        },\n        \"commitmentLevel\": {\n          \"status\": \"available\",\n          \"value\": [\n            { \"typeId\": 2, \"name\": \"Getting to Know\", \"slug\": \"getting_to_know\", \"count\": 159, \"percentage\": 55.59 },\n            { \"typeId\": 7, \"name\": \"Missed\", \"slug\": \"missed\", \"count\": 46, \"percentage\": 16.08 },\n            { \"typeId\": 3, \"name\": \"One Night Stand\", \"slug\": \"one_night_stand\", \"count\": 34, \"percentage\": 11.89 }\n          ],\n          \"confidence\": { \"level\": \"high\", \"usedCount\": 287, \"eligibleCount\": 287, \"coveragePercentage\": 100 }\n        }\n      }\n    },\n    \"generation_options\": {\n      \"language\": \"es\",\n      \"tone\": \"reflective_formal\",\n      \"max_chars_per_paragraph\": 220,\n      \"max_total_length\": 500,\n      \"allow_questions\": true\n    },\n    \"safety_options\": {\n      \"avoid_diagnosis\": true,\n      \"avoid_direct_orders\": true,\n      \"avoid_manipulation_advice\": true,\n      \"avoid_sensitive_inference\": true\n    }\n  }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/workflow-runs",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"workflow-runs"
+					]
+				},
+				"description": "Flow 04: Análisis holístico del perfil MDL. Recibe el JSON completo del overview de estadísticas y genera un insight narrativo de dos párrafos que cruza todos los patrones detectados."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "run_id",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

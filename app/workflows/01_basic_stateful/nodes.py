@@ -28,7 +28,11 @@ def make_classify_intent_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 "intent_confidence": result.confidence,
             }
         except Exception as e:
-            return {"errors": [{"node": "classify_intent", "error": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="classify_intent")
+            return {"errors": [{"node": "classify_intent", "error": sanitize_error_message(e)}]}
 
     return classify_intent
 
@@ -53,7 +57,11 @@ def make_extract_entities_node(llm_gateway: LLMGateway, audit: AuditLogger):
                 "missing_fields": result.missing_fields,
             }
         except Exception as e:
-            return {"errors": [{"node": "extract_entities", "error": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="extract_entities")
+            return {"errors": [{"node": "extract_entities", "error": sanitize_error_message(e)}]}
 
     return extract_entities
 
@@ -94,7 +102,11 @@ def make_ask_missing_info_node(llm_gateway: LLMGateway, audit: AuditLogger):
 
             return {"response": response_text}
         except Exception as e:
-            return {"errors": [{"node": "ask_missing_info", "error": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="ask_missing_info")
+            return {"errors": [{"node": "ask_missing_info", "error": sanitize_error_message(e)}]}
 
     return ask_missing_info
 
@@ -112,6 +124,10 @@ def make_generate_response_node(llm_gateway: LLMGateway, audit: AuditLogger):
 
             return {"response": response_text}
         except Exception as e:
-            return {"errors": [{"node": "generate_response", "error": str(e)}]}
+            import structlog
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger = structlog.get_logger("workflow_nodes")
+            logger.exception("node_failed", node="generate_response")
+            return {"errors": [{"node": "generate_response", "error": sanitize_error_message(e)}]}
 
     return generate_response

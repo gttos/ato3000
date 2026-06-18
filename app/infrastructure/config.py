@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import model_validator
 
 
 class Settings(BaseSettings):
@@ -13,5 +14,13 @@ class Settings(BaseSettings):
     worker_max_attempts: int = 3
     environment: str = "development"
 
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        if self.environment == "production":
+            if not self.openai_api_key:
+                raise ValueError("OPENAI_API_KEY is required in production")
+            if "localhost" in self.database_url or "localhost" in self.checkpoint_db_url:
+                raise ValueError("Database URLs should not use localhost in production")
+        return self
 
 settings = Settings()

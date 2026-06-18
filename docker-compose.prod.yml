@@ -1,0 +1,76 @@
+services:
+  db:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    container_name: ato3000_db_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ato3000
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-postgres} -d ato3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: ato3000_api_prod
+    restart: unless-stopped
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o}
+      - DATABASE_URL=${DATABASE_URL}
+      - CHECKPOINT_DB_URL=${CHECKPOINT_DB_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WORKER_POLL_INTERVAL_SECONDS=${WORKER_POLL_INTERVAL_SECONDS:-2}
+      - WORKER_MAX_ATTEMPTS=${WORKER_MAX_ATTEMPTS:-3}
+      - ENVIRONMENT=production
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: "${AWS_REGION:-us-east-1}"
+        awslogs-group: "/ato3000/api"
+        awslogs-stream-prefix: "api"
+        awslogs-create-group: "true"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: ato3000_worker_prod
+    restart: unless-stopped
+    command: python -m app.workers.workflow_worker
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o}
+      - DATABASE_URL=${DATABASE_URL}
+      - CHECKPOINT_DB_URL=${CHECKPOINT_DB_URL}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - WORKER_POLL_INTERVAL_SECONDS=${WORKER_POLL_INTERVAL_SECONDS:-2}
+      - WORKER_MAX_ATTEMPTS=${WORKER_MAX_ATTEMPTS:-3}
+      - ENVIRONMENT=production
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: "${AWS_REGION:-us-east-1}"
+        awslogs-group: "/ato3000/worker"
+        awslogs-stream-prefix: "worker"
+        awslogs-create-group: "true"
+
+volumes:
+  postgres_data_prod:

@@ -35,7 +35,7 @@ class WorkflowWorker:
     async def start(self) -> None:
         """Start the polling loop (blocking)."""
         self._running = True
-        logger.info(f"WorkflowWorker started, poll interval: {self.poll_interval}s")
+        logger.info("workflow_worker_started", poll_interval=self.poll_interval)
         while self._running:
             try:
                 # We need a new session for each poll iteration
@@ -65,7 +65,7 @@ class WorkflowWorker:
             # Set context variable for logs in this task
             set_correlation_id(command.correlation_id or run_id)
 
-            logger.info(f"Processing job {job_id} for run {run_id}")
+            logger.info("processing_job", job_id=job_id, run_id=run_id)
 
             # Resolve dependencies to execute runner.run_sync
             repository = WorkflowRunRepository(session)
@@ -87,14 +87,15 @@ class WorkflowWorker:
             # Mark done
             await queue.mark_done(job_id)
             await session.commit()
-            logger.info(f"Job {job_id} successfully processed")
+            logger.info("job_successfully_processed", job_id=job_id)
         except Exception as e:
-            logger.exception(f"Job failed: job_id={job_id}")
+            from app.infrastructure.log_sanitizer import sanitize_error_message
+            logger.exception("job_failed", job_id=job_id)
             try:
-                await queue.mark_failed(job_id, error=str(e))
+                await queue.mark_failed(job_id, error=sanitize_error_message(e))
                 await session.commit()
             except Exception:
-                logger.exception(f"Failed to mark job as failed: job_id={job_id}")
+                logger.exception("failed_to_mark_job_as_failed", job_id=job_id)
 
 
 if __name__ == "__main__":

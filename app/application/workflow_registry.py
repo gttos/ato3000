@@ -86,4 +86,15 @@ class WorkflowRegistry:
                 checkpointer=checkpointer,
             )
 
+        if workflow_type == "holistic_insight":
+            module = importlib.import_module(
+                "app.workflows.04_holistic_insight.graph"
+            )
+            return module.build_holistic_insight_graph(
+                llm_gateway=self.llm_gateway,
+                audit=self.audit_logger,
+            )
+
         raise ValueError(f"Unknown workflow type: {workflow_type}")
+
+

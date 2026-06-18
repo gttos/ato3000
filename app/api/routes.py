@@ -3,6 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+import structlog
+
+logger = structlog.get_logger("api")
 
 from app.adapters.llm.langchain_gateway import LangChainLLMGateway
 from app.api.schemas import (
@@ -69,10 +72,12 @@ async def create_workflow_run(
                 },
             )
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        logger.warning("bad_request", error_type=type(e).__name__, path="/workflow-runs")
+        raise HTTPException(status_code=400, detail="Invalid request parameters") from e
     except Exception as e:
+        logger.exception("unhandled_error", path="/workflow-runs")
         raise HTTPException(
-            status_code=500, detail=f"Internal Server Error: {str(e)}"
+            status_code=500, detail="Internal server error"
         ) from e
 
 
@@ -132,10 +137,12 @@ async def resume_workflow_run(
             response = await runner.resume(run_id, payload)
             return response
         except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e)) from e
+            logger.warning("bad_request", error_type=type(e).__name__, path=f"/workflow-runs/{run_id}/resume")
+            raise HTTPException(status_code=400, detail="Invalid request parameters") from e
         except Exception as e:
+            logger.exception("unhandled_error", path=f"/workflow-runs/{run_id}/resume")
             raise HTTPException(
-                status_code=500, detail=f"Internal Server Error during resume: {str(e)}"
+                status_code=500, detail="Internal server error"
             ) from e
 
 
